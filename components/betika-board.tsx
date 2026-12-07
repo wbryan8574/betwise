@@ -90,7 +90,7 @@ function buildSlips(events: Event[]): Slip[] {
   return slips;
 }
 
-export default function BetikaBoard() {
+export default function BetikaBoard({ view = "all" }: { view?: "all" | "selections" }) {
   const [sport, setSport] = useState("");
   const [feed, setFeed] = useState<Feed | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,6 +116,7 @@ export default function BetikaBoard() {
   const slips = useMemo(() => buildSlips(events), [events]);
 
   return <section className="betika-section">
+    {view === "all" && <>
     <div className="section-heading betika-heading">
       <div>
         <div className="eyebrow">BOOKMAKER FEED · KENYA</div>
@@ -161,12 +162,13 @@ export default function BetikaBoard() {
       </div>
     }
 
+    </>}
     <section className="slip-generator">
       <div className="section-heading">
         <div>
           <div className="eyebrow">BETWISE SLIP BUILDER</div>
-          <h2>Three odds-target slips</h2>
-          <p className="betika-subtitle">15 selections per slip · Combined odds can exceed any target · Upcoming fixtures only</p>
+          <h2>{view === "selections" ? "Your three selection slips" : "Generated selections"}</h2>
+          <p className="betika-subtitle">Slip 1 · Slip 2 · Slip 3 | 15 selections each when verified data allows</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
@@ -175,7 +177,7 @@ export default function BetikaBoard() {
       </div> : <div className="slip-grid">
         {slips.map((slip, index) => <article className="slip-card" key={index}>
           <div className="slip-card-head">
-            <div><span className="betika-sport">SLIP {index + 1}</span><h3>{slip.complete ? "15 selections assembled" : "Insufficient verified selections"}</h3></div>
+            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? "15 selections assembled" : "Insufficient verified selections"}</h3></div>
             
           </div>
           {slip.picks.length ? <div className="slip-picks">
@@ -196,9 +198,9 @@ export default function BetikaBoard() {
       </div>}
       <p className="slip-caveat"><ShieldAlert size={15}/> Odds are used internally to rank available markets but are intentionally hidden from the generated slips. These are analytical selections, not guarantees. Confirm the fixture and market in Betika before placing any bet.</p>
     </section>
-    <div className="betika-disclaimer">
+    {view === "all" && <div className="betika-disclaimer">
       <span>Data source: OddsRelay · Bookmaker: Betika Kenya</span>
       <span>Prices can change. Confirm every selection in the Betika app before placing a bet.</span>
-    </div>
+    </div>}
   </section>;
 }
