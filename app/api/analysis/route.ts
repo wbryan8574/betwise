@@ -14,7 +14,17 @@ function compactDate(date: Date) {
 
 type DatedSample = { date: number; sample: TeamGoalSample; source: string };
 
-async function recentTeamResults(leagueSlug: string, requestedTeam: string): Promise<{ samples: TeamGoalSample[]; sources: string[] }> {
+async function recentTeamResults(leagueSlug: string, requestedTeam: string): Promise<{
+  samples: TeamGoalSample[];
+  sources: string[];
+  sourceEvidence: {
+    fetchedRecords: Record<string, number>;
+    usableUniqueMatches: number;
+    corroboratedRecords: number;
+    conflictingRecords: number;
+    latestMatchDate: string | null;
+  };
+}> {
   const today = new Date();
   const fromDate = new Date(today);
   fromDate.setUTCDate(fromDate.getUTCDate() - 365);
