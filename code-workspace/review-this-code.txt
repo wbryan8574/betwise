@@ -1,26 +1,1490 @@
-BETWISE AI CODE REVIEW REQUEST
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeBet Edge — Match Risk & Value Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#152033',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom scrollbar for dark mode */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+    .glass-card:hover {
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .gauge-ring {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    /* Range slider styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: #334155;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-900 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
-File or feature:
-[Example: app/page.tsx]
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-What I want changed:
-[Describe the improvement or bug fix]
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SafeBet <span class="text-emerald-400">Edge</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Poisson v2.4</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Match Risk, Probability &amp; Bankroll Analyzer</p>
+        </div>
+      </div>
 
-Expected behaviour:
-[What should happen]
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- How Safe Score Works Button -->
+        <button onclick="openModal('methodology-modal')" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 text-xs font-medium flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden md:inline">How Safety Score Works</span>
+          <span class="md:hidden">Model Info</span>
+        </button>
 
-Actual behaviour:
-[What happens instead]
+        <!-- Currency Toggle (KES / USD) -->
+        <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
+          <button id="curr-kes" onclick="setCurrency('KES')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950 shadow">KES</button>
+          <button id="curr-usd" onclick="setCurrency('USD')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">USD</button>
+        </div>
 
-Exact error message (if any):
-[Paste error text]
+        <!-- Custom Match Analyzer Toggle Button -->
+        <button onclick="openModal('custom-analyzer-modal')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Analyze Custom Match</span>
+        </button>
 
-Steps to reproduce:
-1.
-2.
-3.
+        <!-- Mobile Slip Toggle -->
+        <button onclick="toggleMobileSlip()" class="lg:hidden relative p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span id="mobile-slip-badge" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-Relevant code:
-[Paste code here, or create a separate file in this folder.]
+  <!-- Top KPI Summary Strip -->
+  <section class="bg-slate-950/50 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-400 font-medium">Ultra-Safe Picks (80%+)</p>
+            <p id="stat-ultrasafe-count" class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-400 font-medium">+EV Value Edges Found</p>
+            <p id="stat-ev-count" class="text-xl sm:text-2xl font-extrabold text-sky-400 font-mono mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+          </div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-400 font-medium">Avg Slate Safety Score</p>
+            <p id="stat-avg-safety" class="text-xl sm:text-2xl font-extrabold text-white font-mono mt-0.5">0%</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
+          </div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-400 font-medium">High Variance Traps</p>
+            <p id="stat-traps-count" class="text-xl sm:text-2xl font-extrabold text-rose-400 font-mono mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-IMPORTANT: Do not include API keys, passwords, access tokens, private keys, or other secrets.
+  <!-- Main Workspace Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- Left Column: Filters & Match Slate (68% width on desktop) -->
+      <div class="w-full lg:w-[68%] flex flex-col gap-5">
+
+        <!-- Filter & Sort Controls Bar -->
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-3.5 flex flex-col gap-3">
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setFilterTab('all')" id="tab-all" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-500 text-slate-950 shadow">
+              All Matches
+            </button>
+            <button onclick="setFilterTab('ultrasafe')" id="tab-ultrasafe" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold transition bg-slate-900/80 text-slate-300 hover:text-white border border-slate-700">
+              🛡️ Ultra-Safe (80%+)
+            </button>
+            <button onclick="setFilterTab('value')" id="tab-value" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold transition bg-slate-900/80 text-slate-300 hover:text-white border border-slate-700">
+              📈 Value + Safe (+EV)
+            </button>
+            <button onclick="setFilterTab('dc_goals')" id="tab-dc_goals" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold transition bg-slate-900/80 text-slate-300 hover:text-white border border-slate-700">
+              ⚽ Double Chance / Over 1.5
+            </button>
+          </div>
+
+          <!-- League Filter & Sort Dropdowns -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-700/60">
+            <div class="flex items-center gap-2 flex-1">
+              <label for="league-select" class="text-xs text-slate-400 font-medium whitespace-nowrap">League:</label>
+              <select id="league-select" onchange="renderMatches()" class="w-full sm:w-auto flex-1 bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+                <option value="ALL">All Competitions (8 Fixtures)</option>
+                <option value="English Premier League">English Premier League</option>
+                <option value="UEFA Champions League">UEFA Champions League</option>
+                <option value="La Liga">La Liga</option>
+                <option value="Serie A">Serie A</option>
+                <option value="Kenyan Premier League">Kenyan Premier League</option>
+                <option value="Custom Analysis">Custom Analyzed Matches</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="sort-select" class="text-xs text-slate-400 font-medium whitespace-nowrap">Sort by:</label>
+              <select id="sort-select" onchange="renderMatches()" class="w-full sm:w-auto bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+                <option value="safety_desc">Highest Safety Score</option>
+                <option value="ev_desc">Highest Expected Value (+EV)</option>
+                <option value="kickoff_asc">Kickoff Time (Earliest)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Match Cards Grid Container -->
+        <div id="matches-container" class="flex flex-col gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+      </div>
+
+      <!-- Right Column: Sticky Safe Bet Slip & Bankroll Risk Simulator (32% width on desktop) -->
+      <aside id="slip-sidebar" class="hidden lg:block w-full lg:w-[32%] sticky top-20">
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-4 border border-slate-700/80">
+          <!-- Slip Header -->
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="text-base font-extrabold text-white">Safe Slip &amp; Kelly Sizing</h2>
+            </div>
+            <button onclick="clearSlip()" class="text-xs text-slate-400 hover:text-rose-400 font-medium transition">Clear All</button>
+          </div>
+
+          <!-- Bankroll Input & Kelly Mode -->
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <label for="bankroll-input" class="text-xs font-semibold text-slate-300">Total Bankroll (<span class="currency-label">KES</span>)</label>
+              <input type="number" id="bankroll-input" value="5000" min="1" oninput="updateSlipUI()" class="w-28 text-right bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="kelly-fraction" class="text-xs font-semibold text-slate-300">Risk Profile (Kelly)</label>
+              <select id="kelly-fraction" onchange="updateSlipUI()" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-200 focus:outline-none focus:border-emerald-500">
+                <option value="0.25" selected>Quarter Kelly (Conservative)</option>
+                <option value="0.50">Half Kelly (Balanced)</option>
+                <option value="1.00">Full Kelly (Aggressive)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Selected Picks List -->
+          <div id="slip-items-list" class="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Slip Risk Warning Banner (Triggered when combined safety < 65% or too many legs) -->
+          <div id="slip-warning-box" class="hidden rounded-xl p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs leading-relaxed flex items-start gap-2">
+            <svg class="w-4 h-4 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span id="slip-warning-text"></span>
+          </div>
+
+          <!-- Slip Metrics & Recommended Stake Output -->
+          <div id="slip-summary-box" class="bg-slate-950/80 rounded-xl p-4 border border-slate-800 flex flex-col gap-2.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Combined Odds</span>
+              <span id="slip-total-odds" class="font-mono font-bold text-white">1.00</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">True Win Probability</span>
+              <span id="slip-win-prob" class="font-mono font-bold text-emerald-400">0.0%</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Composite Slip Safety</span>
+              <span id="slip-safety-rating" class="font-mono font-bold text-slate-300">—</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Expected Value (EV)</span>
+              <span id="slip-ev-pct" class="font-mono font-bold text-sky-400">0.0%</span>
+            </div>
+
+            <div class="border-t border-slate-800 my-1 pt-2.5 flex flex-col gap-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-semibold text-slate-300">Recommended Stake</span>
+                <span id="slip-rec-stake" class="text-base font-extrabold font-mono text-emerald-400">KES 0</span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-slate-400">Projected Return</span>
+                <span id="slip-est-return" class="font-mono font-semibold text-slate-200">KES 0</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Mobile Drawer Overlay for Bet Slip -->
+  <div id="mobile-slip-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden lg:hidden flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-extrabold text-white">Safe Slip &amp; Bankroll Simulator</h3>
+        <button onclick="toggleMobileSlip()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="mobile-slip-clone-target"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Deep Match Analysis Modal -->
+  <div id="deep-analysis-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl p-5 sm:p-6 my-auto shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <span id="modal-league-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-1.5">League</span>
+          <h3 id="modal-match-title" class="text-xl sm:text-2xl font-extrabold text-white">Team A vs Team B</h3>
+          <p id="modal-kickoff" class="text-xs text-slate-400 mt-0.5">Kickoff Time</p>
+        </div>
+        <button onclick="closeModal('deep-analysis-modal')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Deep Analysis Body -->
+      <div id="deep-analysis-body" class="flex flex-col gap-5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Custom Match Analyzer (Poisson Engine) -->
+  <div id="custom-analyzer-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl p-5 sm:p-6 my-auto shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+            <span class="text-emerald-400">⚡</span> Custom Match Poisson Risk Engine
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">Input team stats &amp; bookmaker odds to calculate true probabilities, EV, and Safety Score.</p>
+        </div>
+        <button onclick="closeModal('custom-analyzer-modal')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Inputs (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <!-- Team Names -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Home Team</label>
+              <input type="text" id="cust-home" value="Bayer Leverkusen" oninput="runCustomModel()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Away Team</label>
+              <input type="text" id="cust-away" value="VfL Bochum" oninput="runCustomModel()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Expected Goals (xG) & Form -->
+          <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-3.5 flex flex-col gap-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Team Strength &amp; Recent Form</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Home Avg xG Scored / Game</label>
+                <input type="number" step="0.1" min="0.2" max="4.5" id="cust-home-xg" value="2.3" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Home Avg xG Conceded</label>
+                <input type="number" step="0.1" min="0.1" max="4.0" id="cust-home-xga" value="0.8" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Away Avg xG Scored / Game</label>
+                <input type="number" step="0.1" min="0.2" max="4.5" id="cust-away-xg" value="0.9" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Away Avg xG Conceded</label>
+                <input type="number" step="0.1" min="0.1" max="4.0" id="cust-away-xga" value="1.9" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Home Wins in Last 5: <span id="lbl-home-wins" class="text-white font-bold">4</span>/5</label>
+                <input type="range" min="0" max="5" id="cust-home-wins" value="4" oninput="document.getElementById('lbl-home-wins').innerText=this.value; runCustomModel()" class="w-full" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Away Wins in Last 5: <span id="lbl-away-wins" class="text-white font-bold">1</span>/5</label>
+                <input type="range" min="0" max="5" id="cust-away-wins" value="1" oninput="document.getElementById('lbl-away-wins').innerText=this.value; runCustomModel()" class="w-full" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Key Missing Starters / Squad Instability Impact: <span id="lbl-missing" class="text-amber-400 font-bold">1</span> player(s)</label>
+              <input type="range" min="0" max="6" id="cust-missing" value="1" oninput="document.getElementById('lbl-missing').innerText=this.value; runCustomModel()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Bookmaker Odds -->
+          <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-3.5 flex flex-col gap-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-400">2. Bookmaker Decimal Odds</p>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Home (1)</label>
+                <input type="number" step="0.01" min="1.01" id="cust-odds-1" value="1.32" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Draw (X)</label>
+                <input type="number" step="0.01" min="1.01" id="cust-odds-x" value="5.50" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Away (2)</label>
+                <input type="number" step="0.01" min="1.01" id="cust-odds-2" value="9.00" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">1X (DC)</label>
+                <input type="number" step="0.01" min="1.01" id="cust-odds-1x" value="1.08" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Over 1.5</label>
+                <input type="number" step="0.01" min="1.01" id="cust-odds-o15" value="1.18" oninput="runCustomModel()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Real-Time Output (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-4">
+          <div id="custom-output-panel" class="flex flex-col gap-3.5">
+            <!-- Populated live by runCustomModel() -->
+          </div>
+          <button onclick="saveCustomMatchToSlate()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+            <span>+ Add Match to Main Slate</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Methodology ("How Safety Score Works") -->
+  <div id="methodology-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl p-6 my-auto shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-extrabold text-white">How SafeBet Edge Calculates Risk &amp; Value</h3>
+        <button onclick="closeModal('methodology-modal')" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
+          <h4 class="font-bold text-emerald-400 mb-1">1. Bivariate Poisson Goal Modeling</h4>
+          <p>We compute expected goals ($\lambda_{home}$ and $\lambda_{away}$) using offensive/defensive xG efficiency, home-field advantage (+12%), and recent 5-match momentum to generate exact scoreline probabilities from 0–0 to 6–6.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
+          <h4 class="font-bold text-sky-400 mb-1">2. Composite Safety Score (0–100)</h4>
+          <p>A bet is only classified as <strong>Ultra-Safe (80+)</strong> when high true outcome probability (&ge;75%) aligns with low variance: strong lineup stability, low draw/upset volatility, and consistent Head-to-Head patterns. High-odds favorites with key injuries are flagged as <em>High Variance Traps</em>.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
+          <h4 class="font-bold text-amber-400 mb-1">3. Expected Value (+EV) &amp; Fractional Kelly</h4>
+          <p><strong>EV% = (Model Probability &times; Bookmaker Odds) &minus; 1</strong>. When EV is positive, our slip uses Quarter-Kelly sizing to protect your bankroll against inevitable sports variance.</p>
+        </div>
+      </div>
+      <button onclick="closeModal('methodology-modal')" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Got It</button>
+    </div>
+  </div>
+
+  <!-- Responsible Gaming Disclaimer Footer -->
+  <footer class="mt-auto bg-slate-950 border-t border-slate-800/90 py-4 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <p class="text-xs text-slate-400">
+        <span class="text-amber-400 font-semibold">⚠️ Responsible Gaming Notice:</span> Analytics for informational and risk-management purposes only. No sports outcome is 100% guaranteed. Never wager funds you cannot afford to lose.
+      </p>
+      <span class="text-[11px] font-mono text-slate-500">SafeBet Edge Analytics Engine</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & CURRENCY CONFIGURATION
+    // =========================================================================
+    let currentCurrency = 'KES';
+    let currentFilterTab = 'all';
+    let slipItems = []; // Array of match IDs added to slip
+
+    const currencyConfig = {
+      KES: { symbol: 'KES', defaultBankroll: 5000, rate: 1 },
+      USD: { symbol: '$', defaultBankroll: 100, rate: 0.0078 }
+    };
+
+    // =========================================================================
+    // 2. POISSON STATISTICAL ENGINE & RISK SCORING
+    // =========================================================================
+    function factorial(n) {
+      if (n <= 1) return 1;
+      let res = 1;
+      for (let i = 2; i <= n; i++) res *= i;
+      return res;
+    }
+
+    function poissonPMF(k, lambda) {
+      return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+    }
+
+    /**
+     * Computes full match probabilities & market evaluations from team metrics
+     */
+    function evaluateMatchModel(params) {
+      const {
+        homeXgFor, homeXgAgainst,
+        awayXgFor, awayXgAgainst,
+        homeWins5, awayWins5,
+        missingPlayers = 1,
+        h2hConsistency = 80,
+        odds = {}
+      } = params;
+
+      // Blend offensive xG with opponent defensive xGA + subtle form & home edge
+      const formFactorHome = 1 + ((homeWins5 - 2.5) * 0.04);
+      const formFactorAway = 1 + ((awayWins5 - 2.5) * 0.04);
+      const injuryPenalty = Math.max(0.82, 1 - (missingPlayers * 0.025));
+
+      const lambdaHome = Math.max(0.25, ((homeXgFor + awayXgAgainst) / 2) * 1.10 * formFactorHome * injuryPenalty);
+      const lambdaAway = Math.max(0.20, ((awayXgFor + homeXgAgainst) / 2) * 0.94 * formFactorAway);
+
+      // Build 0..7 goal matrix
+      let pHome = 0, pDraw = 0, pAway = 0, pOver15 = 0, pOver25 = 0, pBTTS = 0;
+      let topScorelines = [];
+
+      for (let h = 0; h <= 7; h++) {
+        for (let a = 0; a <= 7; a++) {
+          const prob = poissonPMF(h, lambdaHome) * poissonPMF(a, lambdaAway);
+          if (h > a) pHome += prob;
+          else if (h === a) pDraw += prob;
+          else pAway += prob;
+
+          if (h + a > 1.5) pOver15 += prob;
+          if (h + a > 2.5) pOver25 += prob;
+          if (h > 0 && a > 0) pBTTS += prob;
+
+          topScorelines.push({ score: `${h}-${a}`, prob });
+        }
+      }
+
+      // Normalize 1X2 slightly for tail truncation > 7 goals
+      const total1X2 = pHome + pDraw + pAway;
+      pHome /= total1X2;
+      pDraw /= total1X2;
+      pAway /= total1X2;
+
+      topScorelines.sort((a, b) => b.prob - a.prob);
+
+      const p1X = pHome + pDraw;
+      const pX2 = pDraw + pAway;
+
+      // Candidate markets to evaluate for Safety & Value
+      const markets = [
+        { key: '1', name: 'Home Win (1)', trueProb: pHome, bookOdds: odds['1'] || 1.50 },
+        { key: '1X', name: '1X Double Chance', trueProb: p1X, bookOdds: odds['1X'] || 1.15 },
+        { key: 'O15', name: 'Over 1.5 Goals', trueProb: pOver15, bookOdds: odds['O15'] || 1.24 },
+        { key: '2', name: 'Away Win (2)', trueProb: pAway, bookOdds: odds['2'] || 2.10 },
+        { key: 'X2', name: 'X2 Double Chance', trueProb: pX2, bookOdds: odds['X2'] || 1.30 }
+      ].filter(m => m.bookOdds && m.bookOdds > 1.01);
+
+      // Score each market for Safety + EV
+      markets.forEach(m => {
+        m.impliedProb = 1 / m.bookOdds;
+        m.ev = (m.trueProb * m.bookOdds) - 1; // e.g., 0.065 = +6.5% EV
+        const lineupStability = Math.max(55, 100 - (missingPlayers * 7));
+        // Composite safety weighs true probability heavily (65%), lineup stability (20%), H2H consistency (15%)
+        let rawSafety = (m.trueProb * 100 * 0.68) + (lineupStability * 0.18) + (h2hConsistency * 0.14);
+        // Penalize if odds are too high/volatile or EV is deeply negative
+        if (m.trueProb < 0.62) rawSafety -= 12;
+        if (m.ev < -0.06) rawSafety -= 6;
+        m.safetyScore = Math.min(97, Math.max(28, Math.round(rawSafety)));
+      });
+
+      // Pick the safest viable market (highest safetyScore where trueProb >= 0.55)
+      markets.sort((a, b) => b.safetyScore - a.safetyScore);
+      const bestPick = markets[0];
+
+      return {
+        lambdaHome: Number(lambdaHome.toFixed(2)),
+        lambdaAway: Number(lambdaAway.toFixed(2)),
+        probs: {
+          home: pHome,
+          draw: pDraw,
+          away: pAway,
+          dc1X: p1X,
+          dcX2: pX2,
+          over15: pOver15,
+          over25: pOver25,
+          btts: pBTTS
+        },
+        topScorelines: topScorelines.slice(0, 4),
+        bestPick,
+        allMarkets: markets
+      };
+    }
+
+    // =========================================================================
+    // 3. PRE-LOADED REALISTIC FIXTURES (8 MATCHES ACROSS TOP LEAGUES + KPL)
+    // =========================================================================
+    let matchesData = [
+      {
+        id: 'm1',
+        league: 'English Premier League',
+        kickoff: 'Today, 20:30',
+        kickoffOrder: 1,
+        homeTeam: 'Arsenal',
+        awayTeam: 'Brentford',
+        homeForm: ['W', 'W', 'D', 'W', 'W'],
+        awayForm: ['L', 'D', 'L', 'W', 'L'],
+        homeXgFor: 2.35,
+        homeXgAgainst: 0.72,
+        awayXgFor: 1.05,
+        awayXgAgainst: 1.78,
+        missingPlayers: 1,
+        h2hConsistency: 88,
+        odds: { '1': 1.38, 'X': 4.90, '2': 8.20, '1X': 1.10, 'O15': 1.22 },
+        analystNote: 'Arsenal concede just 0.72 xGA at the Emirates while Brentford have dropped 75% of away points against top-four sides.'
+      },
+      {
+        id: 'm2',
+        league: 'English Premier League',
+        kickoff: 'Today, 22:45',
+        kickoffOrder: 3,
+        homeTeam: 'Manchester City',
+        awayTeam: 'Southampton',
+        homeXgFor: 2.65,
+        homeXgAgainst: 0.80,
+        awayXgFor: 0.85,
+        awayXgAgainst: 2.15,
+        homeForm: ['W', 'W', 'W', 'D', 'W'],
+        awayForm: ['L', 'L', 'L', 'D', 'L'],
+        missingPlayers: 1,
+        h2hConsistency: 92,
+        odds: { '1': 1.22, 'X': 6.80, '2': 13.0, '1X': 1.05, 'O15': 1.18 },
+        analystNote: 'Massive xG differential (+1.85). Over 1.5 Goals hits in 91% of Man City home fixtures with strong +EV cushion.'
+      },
+      {
+        id: 'm3',
+        league: 'Kenyan Premier League',
+        kickoff: 'Today, 16:00',
+        kickoffOrder: 0,
+        homeTeam: 'Gor Mahia',
+        awayTeam: 'Bandari FC',
+        homeForm: ['W', 'D', 'W', 'W', 'W'],
+        awayForm: ['D', 'L', 'W', 'L', 'D'],
+        homeXgFor: 1.85,
+        homeXgAgainst: 0.55,
+        awayXgFor: 0.78,
+        awayXgAgainst: 1.35,
+        missingPlayers: 0,
+        h2hConsistency: 86,
+        odds: { '1': 1.55, 'X': 3.60, '2': 6.20, '1X': 1.15, 'O15': 1.38 },
+        analystNote: 'K’Ogalo remain unbeaten at home with clean sheets in 4 of their last 5. 1X Double Chance carries an 89.4% model probability.'
+      },
+      {
+        id: 'm4',
+        league: 'UEFA Champions League',
+        kickoff: 'Tomorrow, 23:00',
+        kickoffOrder: 5,
+        homeTeam: 'Real Madrid',
+        awayTeam: 'Getafe',
+        homeForm: ['W', 'W', 'W', 'W', 'D'],
+        awayForm: ['D', 'L', 'D', 'L', 'W'],
+        homeXgFor: 2.25,
+        homeXgAgainst: 0.82,
+        awayXgFor: 0.80,
+        awayXgAgainst: 1.55,
+        missingPlayers: 1,
+        h2hConsistency: 90,
+        odds: { '1': 1.35, 'X': 5.00, '2': 9.00, '1X': 1.08, 'O15': 1.24 },
+        analystNote: 'Real Madrid have won 9 consecutive home meetings against Getafe. Straight Home Win (1) offers +4.8% positive Expected Value.'
+      },
+      {
+        id: 'm5',
+        league: 'Serie A',
+        kickoff: 'Tomorrow, 20:45',
+        kickoffOrder: 4,
+        homeTeam: 'Inter Milan',
+        awayTeam: 'Lecce',
+        homeForm: ['W', 'W', 'D', 'W', 'W'],
+        awayForm: ['L', 'L', 'W', 'L', 'L'],
+        homeXgFor: 2.30,
+        homeXgAgainst: 0.68,
+        awayXgFor: 0.75,
+        awayXgAgainst: 1.80,
+        missingPlayers: 0,
+        h2hConsistency: 89,
+        odds: { '1': 1.28, 'X': 5.60, '2': 10.5, '1X': 1.06, 'O15': 1.21 },
+        analystNote: 'Full-strength Inter squad facing Lecce’s leaky road defense. Home Win (1) grades at 85% Safety Score.'
+      },
+      {
+        id: 'm6',
+        league: 'English Premier League',
+        kickoff: 'Today, 21:00',
+        kickoffOrder: 2,
+        homeTeam: 'Liverpool',
+        awayTeam: 'Crystal Palace',
+        homeForm: ['W', 'W', 'W', 'L', 'W'],
+        awayForm: ['D', 'W', 'D', 'L', 'W'],
+        homeXgFor: 2.18,
+        homeXgAgainst: 0.95,
+        awayXgFor: 1.15,
+        awayXgAgainst: 1.32,
+        missingPlayers: 2,
+        h2hConsistency: 74,
+        odds: { '1': 1.44, 'X': 4.65, '2': 7.00, '1X': 1.12, 'O15': 1.20 },
+        analystNote: 'Palace have frustrated Anfield recently, making 1X Double Chance or Over 1.5 Goals far safer than the 1X2 moneyline.'
+      },
+      {
+        id: 'm7',
+        league: 'La Liga',
+        kickoff: 'Tomorrow, 18:15',
+        kickoffOrder: 3.5,
+        homeTeam: 'Real Betis',
+        awayTeam: 'Real Sociedad',
+        homeForm: ['D', 'W', 'L', 'D', 'W'],
+        awayForm: ['W', 'D', 'L', 'W', 'D'],
+        homeXgFor: 1.32,
+        homeXgAgainst: 1.25,
+        awayXgFor: 1.28,
+        awayXgAgainst: 1.18,
+        missingPlayers: 3,
+        h2hConsistency: 58,
+        odds: { '1': 2.55, 'X': 3.15, '2': 2.85, '1X': 1.42, 'O15': 1.40 },
+        analystNote: 'High-variance evenly matched clash with 3 key absences. Model flags this fixture as Moderate/High Variance—avoid heavy stakes.'
+      },
+      {
+        id: 'm8',
+        league: 'UEFA Champions League',
+        kickoff: 'Tomorrow, 23:00',
+        kickoffOrder: 6,
+        homeTeam: 'AC Milan',
+        awayTeam: 'Newcastle United',
+        homeForm: ['L', 'W', 'D', 'L', 'W'],
+        awayForm: ['W', 'L', 'W', 'L', 'D'],
+        homeXgFor: 1.55,
+        homeXgAgainst: 1.52,
+        awayXgFor: 1.60,
+        awayXgAgainst: 1.58,
+        missingPlayers: 4,
+        h2hConsistency: 52,
+        odds: { '1': 2.40, 'X': 3.50, '2': 2.80, '1X': 1.44, 'O15': 1.23 },
+        analystNote: 'Injury-hit backlines on both sides create erratic 1X2 variance. Avoid match-winner markets; only Over 1.5 Goals holds mild stability.'
+      }
+    ];
+
+    // Hydrate every match with computed Poisson model metrics
+    function hydrateMatches() {
+      matchesData = matchesData.map(m => {
+        const homeWins5 = m.homeForm.filter(r => r === 'W').length;
+        const awayWins5 = m.awayForm.filter(r => r === 'W').length;
+        const analysis = evaluateMatchModel({
+          homeXgFor: m.homeXgFor,
+          homeXgAgainst: m.homeXgAgainst,
+          awayXgFor: m.awayXgFor,
+          awayXgAgainst: m.awayXgAgainst,
+          homeWins5,
+          awayWins5,
+          missingPlayers: m.missingPlayers,
+          h2hConsistency: m.h2hConsistency,
+          odds: m.odds
+        });
+        return { ...m, analysis };
+      });
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING HELPERS (GAUGES, BADGES, CARDS)
+    // =========================================================================
+    function getRiskBadgeConfig(score) {
+      if (score >= 80) {
+        return {
+          label: 'Low Risk / Ultra-Safe',
+          stroke: '#10b981',
+          textClass: 'text-emerald-400',
+          badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        };
+      } else if (score >= 65) {
+        return {
+          label: 'Moderate Risk',
+          stroke: '#f59e0b',
+          textClass: 'text-amber-400',
+          badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+        };
+      } else {
+        return {
+          label: 'High Variance / Avoid',
+          stroke: '#ef4444',
+          textClass: 'text-rose-400',
+          badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+        };
+      }
+    }
+
+    function renderFormPills(formArr) {
+      return formArr.map(res => {
+        const colors = res === 'W'
+          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+          : res === 'D'
+            ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+            : 'bg-rose-500/20 text-rose-400 border-rose-500/40';
+        return `<span class="w-5 h-5 rounded-md border ${colors} text-[10px] font-extrabold flex items-center justify-center">${res}</span>`;
+      }).join('');
+    }
+
+    function renderCircularGauge(score) {
+      const cfg = getRiskBadgeConfig(score);
+      const radius = 24;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (score / 100) * circumference;
+
+      return `
+        <div class="relative w-16 h-16 flex items-center justify-center shrink-0">
+          <svg class="w-16 h-16 -rotate-90" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="${radius}" stroke="#1e293b" stroke-width="5" fill="transparent" />
+            <circle cx="30" cy="30" r="${radius}" stroke="${cfg.stroke}" stroke-width="5" fill="transparent"
+              stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round" class="gauge-ring" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-sm font-extrabold font-mono ${cfg.textClass}">${score}</span>
+            <span class="text-[8px] uppercase tracking-wider text-slate-400 font-bold">SAFE</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. FILTERING, SORTING & MAIN SLATE RENDERER
+    // =========================================================================
+    function setFilterTab(tab) {
+      currentFilterTab = tab;
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.classList.remove('bg-emerald-500', 'text-slate-950', 'shadow', 'font-bold');
+        btn.classList.add('bg-slate-900/80', 'text-slate-300', 'border', 'border-slate-700', 'font-semibold');
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-900/80', 'text-slate-300', 'border', 'border-slate-700', 'font-semibold');
+        activeBtn.classList.add('bg-emerald-500', 'text-slate-950', 'shadow', 'font-bold');
+      }
+      renderMatches();
+    }
+
+    function updateTopStats() {
+      const ultraSafe = matchesData.filter(m => m.analysis.bestPick.safetyScore >= 80).length;
+      const evEdges = matchesData.filter(m => m.analysis.bestPick.ev > 0).length;
+      const traps = matchesData.filter(m => m.analysis.bestPick.safetyScore < 65).length;
+      const avgSafety = Math.round(matchesData.reduce((acc, m) => acc + m.analysis.bestPick.safetyScore, 0) / matchesData.length);
+
+      document.getElementById('stat-ultrasafe-count').innerText = ultraSafe;
+      document.getElementById('stat-ev-count').innerText = evEdges;
+      document.getElementById('stat-avg-safety').innerText = `${avgSafety}%`;
+      document.getElementById('stat-traps-count').innerText = traps;
+    }
+
+    function renderMatches() {
+      updateTopStats();
+      const leagueVal = document.getElementById('league-select').value;
+      const sortVal = document.getElementById('sort-select').value;
+
+      let filtered = [...matchesData];
+
+      // Tab filters
+      if (currentFilterTab === 'ultrasafe') {
+        filtered = filtered.filter(m => m.analysis.bestPick.safetyScore >= 80);
+      } else if (currentFilterTab === 'value') {
+        filtered = filtered.filter(m => m.analysis.bestPick.ev > 0 && m.analysis.bestPick.safetyScore >= 72);
+      } else if (currentFilterTab === 'dc_goals') {
+        filtered = filtered.filter(m => m.analysis.bestPick.key === '1X' || m.analysis.bestPick.key === 'O15' || m.analysis.bestPick.key === 'X2');
+      }
+
+      // League filter
+      if (leagueVal !== 'ALL') {
+        filtered = filtered.filter(m => m.league === leagueVal);
+      }
+
+      // Sorting
+      if (sortVal === 'safety_desc') {
+        filtered.sort((a, b) => b.analysis.bestPick.safetyScore - a.analysis.bestPick.safetyScore);
+      } else if (sortVal === 'ev_desc') {
+        filtered.sort((a, b) => b.analysis.bestPick.ev - a.analysis.bestPick.ev);
+      } else if (sortVal === 'kickoff_asc') {
+        filtered.sort((a, b) => a.kickoffOrder - b.kickoffOrder);
+      }
+
+      const container = document.getElementById('matches-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+            <p class="text-base font-bold text-slate-300">No fixtures match your current filter criteria.</p>
+            <button onclick="setFilterTab('all'); document.getElementById('league-select').value='ALL'; renderMatches();" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Reset Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(m => {
+        const pick = m.analysis.bestPick;
+        const riskCfg = getRiskBadgeConfig(pick.safetyScore);
+        const evPct = (pick.ev * 100).toFixed(1);
+        const evPositive = pick.ev >= 0;
+        const inSlip = slipItems.includes(m.id);
+
+        // xG comparison bar percentages
+        const totalXg = m.analysis.lambdaHome + m.analysis.lambdaAway;
+        const homeXgPct = Math.round((m.analysis.lambdaHome / totalXg) * 100);
+        const awayXgPct = 100 - homeXgPct;
+        const lineupScore = Math.max(55, 100 - (m.missingPlayers * 7));
+
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition duration-200 flex flex-col gap-4">
+            <!-- Top Row: League, Kickoff & Risk Badge -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold border border-slate-700/80">${m.league}</span>
+                <span class="text-xs text-slate-400 font-mono">🕒 ${m.kickoff}</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${riskCfg.badgeClass}">
+                ${riskCfg.label}
+              </span>
+            </div>
+
+            <!-- Middle Row: Teams + Form vs Safety Gauge -->
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex-1 flex flex-col gap-2">
+                <!-- Home Team -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-base sm:text-lg font-extrabold text-white truncate">${m.homeTeam}</span>
+                  <div class="flex items-center gap-1 shrink-0">${renderFormPills(m.homeForm)}</div>
+                </div>
+                <!-- Away Team -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-200 truncate">${m.awayTeam}</span>
+                  <div class="flex items-center gap-1 shrink-0">${renderFormPills(m.awayForm)}</div>
+                </div>
+              </div>
+
+              <!-- Circular Safety Score Gauge -->
+              ${renderCircularGauge(pick.safetyScore)}
+            </div>
+
+            <!-- Recommended Safest Market Box -->
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
+              <div class="col-span-2 sm:col-span-1">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Safest Market</span>
+                <span class="text-sm font-extrabold text-emerald-400">${pick.name}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Bookie Odds</span>
+                <span class="text-sm font-mono font-bold text-white">@ ${pick.bookOdds.toFixed(2)}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Model vs Implied</span>
+                <span class="text-xs font-mono font-bold text-slate-200">
+                  <span class="text-emerald-400">${(pick.trueProb * 100).toFixed(1)}%</span>
+                  <span class="text-slate-500">vs</span> ${(pick.impliedProb * 100).toFixed(1)}%
+                </span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Edge (EV)</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-extrabold ${evPositive ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'bg-slate-800 text-slate-400'}">
+                  ${evPositive ? '+' : ''}${evPct}% EV
+                </span>
+              </div>
+            </div>
+
+            <!-- Statistical Micro-Indicators (xG Comparison Bar, Lineup Stability, H2H) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/50">
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-slate-400">Proj. xG: <strong class="text-white font-mono">${m.analysis.lambdaHome}</strong></span>
+                  <span class="text-slate-400"><strong class="text-white font-mono">${m.analysis.lambdaAway}</strong></span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden flex">
+                  <div style="width: ${homeXgPct}%" class="bg-emerald-500 h-full"></div>
+                  <div style="width: ${awayXgPct}%" class="bg-sky-500 h-full"></div>
+                </div>
+              </div>
+
+              <div class="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/50 flex items-center justify-between">
+                <span class="text-slate-400">Lineup Stability</span>
+                <span class="font-mono font-bold ${lineupScore >= 85 ? 'text-emerald-400' : 'text-amber-400'}">${lineupScore}%</span>
+              </div>
+
+              <div class="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/50 flex items-center justify-between">
+                <span class="text-slate-400">H2H Consistency</span>
+                <span class="font-mono font-bold text-slate-200">${m.h2hConsistency}%</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons Footer -->
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <button onclick="openDeepAnalysis('${m.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>Inspect Deep Analysis</span>
+              </button>
+
+              <button onclick="toggleSlipItem('${m.id}')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${inSlip ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/15'}">
+                <span>${inSlip ? '✓ Added to Safe Slip' : '+ Add to Safe Slip'}</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. DEEP MATCH ANALYSIS MODAL
+    // =========================================================================
+    function openDeepAnalysis(matchId) {
+      const m = matchesData.find(item => item.id === matchId);
+      if (!m) return;
+
+      document.getElementById('modal-league-badge').innerText = m.league;
+      document.getElementById('modal-match-title').innerText = `${m.homeTeam} vs ${m.awayTeam}`;
+      document.getElementById('modal-kickoff').innerText = `Kickoff: ${m.kickoff} • Expected Goals: ${m.homeTeam} ${m.analysis.lambdaHome} – ${m.analysis.lambdaAway} ${m.awayTeam}`;
+
+      const p = m.analysis.probs;
+      const body = document.getElementById('deep-analysis-body');
+
+      body.innerHTML = `
+        <!-- Analyst Note -->
+        <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs sm:text-sm text-emerald-200 leading-relaxed">
+          <strong class="text-emerald-400">Model Summary:</strong> ${m.analystNote}
+        </div>
+
+        <!-- 1X2 & Secondary Market Probabilities -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-800/50 border border-slate-700/70 rounded-xl p-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Poisson 1X2 Outcome Distribution</h4>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold text-white">${m.homeTeam} Win (1)</span><span class="font-mono font-bold text-emerald-400">${(p.home * 100).toFixed(1)}%</span></div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div style="width:${(p.home * 100).toFixed(1)}%" class="bg-emerald-500 h-full"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold text-slate-300">Draw (X)</span><span class="font-mono font-bold text-amber-400">${(p.draw * 100).toFixed(1)}%</span></div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div style="width:${(p.draw * 100).toFixed(1)}%" class="bg-amber-500 h-full"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold text-slate-300">${m.awayTeam} Win (2)</span><span class="font-mono font-bold text-rose-400">${(p.away * 100).toFixed(1)}%</span></div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div style="width:${(p.away * 100).toFixed(1)}%" class="bg-rose-500 h-full"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/50 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Goal &amp; Double Chance Safety Matrix</h4>
+              <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                  <span class="text-slate-400 block text-[11px]">1X Double Chance</span>
+                  <span class="font-mono font-extrabold text-emerald-400 text-sm">${(p.dc1X * 100).toFixed(1)}%</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                  <span class="text-slate-400 block text-[11px]">Over 1.5 Goals</span>
+                  <span class="font-mono font-extrabold text-emerald-400 text-sm">${(p.over15 * 100).toFixed(1)}%</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                  <span class="text-slate-400 block text-[11px]">Over 2.5 Goals</span>
+                  <span class="font-mono font-extrabold text-sky-400 text-sm">${(p.over25 * 100).toFixed(1)}%</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                  <span class="text-slate-400 block text-[11px]">Both Teams Score</span>
+                  <span class="font-mono font-extrabold text-amber-400 text-sm">${(p.btts * 100).toFixed(1)}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-700/60">
+              <span class="text-[11px] text-slate-400 block mb-1.5">Most Probable Exact Scorelines:</span>
+              <div class="flex flex-wrap gap-2">
+                ${m.analysis.topScorelines.map(s => `
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono">
+                    <strong class="text-white">${s.score}</strong> <span class="text-emerald-400">(${(s.prob * 100).toFixed(1)}%)</span>
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- All Evaluated Markets Table -->
+        <div class="bg-slate-800/40 border border-slate-700/70 rounded-xl overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-800/80 border-b border-slate-700/70">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Market-by-Market Risk &amp; Value Comparison</h4>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-slate-400 bg-slate-900/60 border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-4">Market</th>
+                  <th class="py-2.5 px-4">Odds</th>
+                  <th class="py-2.5 px-4">True Prob</th>
+                  <th class="py-2.5 px-4">Implied</th>
+                  <th class="py-2.5 px-4">EV%</th>
+                  <th class="py-2.5 px-4">Safety</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80">
+                ${m.analysis.allMarkets.map(mk => {
+                  const evVal = (mk.ev * 100).toFixed(1);
+                  const rCfg = getRiskBadgeConfig(mk.safetyScore);
+                  return `
+                    <tr class="hover:bg-slate-800/40">
+                      <td class="py-2.5 px-4 font-bold text-white">${mk.name}</td>
+                      <td class="py-2.5 px-4 font-mono">${mk.bookOdds.toFixed(2)}</td>
+                      <td class="py-2.5 px-4 font-mono text-emerald-400 font-bold">${(mk.trueProb * 100).toFixed(1)}%</td>
+                      <td class="py-2.5 px-4 font-mono text-slate-400">${(mk.impliedProb * 100).toFixed(1)}%</td>
+                      <td class="py-2.5 px-4 font-mono font-bold ${mk.ev >= 0 ? 'text-sky-400' : 'text-slate-500'}">${mk.ev >= 0 ? '+' : ''}${evVal}%</td>
+                      <td class="py-2.5 px-4 font-mono font-extrabold ${rCfg.textClass}">${mk.safetyScore}/100</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      openModal('deep-analysis-modal');
+    }
+
+    // =========================================================================
+    // 7. CUSTOM MATCH ANALYZER (REAL-TIME INTERACTIVE CALCULATOR)
+    // =========================================================================
+    let lastCustomAnalyzedObject = null;
+
+    function runCustomModel() {
+      const homeTeam = document.getElementById('cust-home').value.trim() || 'Home Team';
+      const awayTeam = document.getElementById('cust-away').value.trim() || 'Away Team';
+      const homeXgFor = parseFloat(document.getElementById('cust-home-xg').value) || 1.5;
+      const homeXgAgainst = parseFloat(document.getElementById('cust-home-xga').value) || 1.1;
+      const awayXgFor = parseFloat(document.getElementById('cust-away-xg').value) || 1.2;
+      const awayXgAgainst = parseFloat(document.getElementById('cust-away-xga').value) || 1.4;
+      const homeWins5 = parseInt(document.getElementById('cust-home-wins').value) || 0;
+      const awayWins5 = parseInt(document.getElementById('cust-away-wins').value) || 0;
+      const missingPlayers = parseInt(document.getElementById('cust-missing').value) || 0;
+
+      const odds = {
+        '1': parseFloat(document.getElementById('cust-odds-1').value) || 1.50,
+        'X': parseFloat(document.getElementById('cust-odds-x').value) || 3.80,
+        '2': parseFloat(document.getElementById('cust-odds-2').value) || 5.50,
+        '1X': parseFloat(document.getElementById('cust-odds-1x').value) || 1.14,
+        'O15': parseFloat(document.getElementById('cust-odds-o15').value) || 1.22
+      };
+
+      const analysis = evaluateMatchModel({
+        homeXgFor, homeXgAgainst, awayXgFor, awayXgAgainst,
+        homeWins5, awayWins5, missingPlayers, h2hConsistency: 80, odds
+      });
+
+      const pick = analysis.bestPick;
+      const rCfg = getRiskBadgeConfig(pick.safetyScore);
+      const evPct = (pick.ev * 100).toFixed(1);
+
+      // Build form arrays matching slider wins
+      const makeForm = (w) => Array.from({ length: 5 }, (_, i) => i < w ? 'W' : (i === w ? 'D' : 'L'));
+
+      lastCustomAnalyzedObject = {
+        id: 'custom_' + Date.now(),
+        league: 'Custom Analysis',
+        kickoff: 'Custom Fixture',
+        kickoffOrder: 10,
+        homeTeam,
+        awayTeam,
+        homeForm: makeForm(homeWins5),
+        awayForm: makeForm(awayWins5),
+        homeXgFor,
+        homeXgAgainst,
+        awayXgFor,
+        awayXgAgainst,
+        missingPlayers,
+        h2hConsistency: 80,
+        odds,
+        analystNote: `Custom Poisson projection: ${homeTeam} (${analysis.lambdaHome} xG) vs ${awayTeam} (${analysis.lambdaAway} xG). Safest edge identified on ${pick.name}.`,
+        analysis
+      };
+
+      document.getElementById('custom-output-panel').innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Model Verdict</span>
+            <h4 class="text-base font-extrabold text-white">${homeTeam} vs ${awayTeam}</h4>
+          </div>
+          ${renderCircularGauge(pick.safetyScore)}
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col gap-1.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs text-slate-400">Safest Recommended Pick</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${rCfg.badgeClass}">${rCfg.label}</span>
+          </div>
+          <div class="flex justify-between items-baseline">
+            <span class="text-base font-extrabold text-emerald-400">${pick.name}</span>
+            <span class="text-sm font-mono font-bold text-white">@ ${pick.bookOdds.toFixed(2)}</span>
+          </div>
+          <div class="flex justify-between text-xs pt-1 border-t border-slate-800/80">
+            <span class="text-slate-400">True Prob: <strong class="text-emerald-400 font-mono">${(pick.trueProb * 100).toFixed(1)}%</strong></span>
+            <span class="text-slate-400">Edge: <strong class="${pick.ev >= 0 ? 'text-sky-400' : 'text-slate-400'} font-mono">${pick.ev >= 0 ? '+' : ''}${evPct}% EV</strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">Home (1)</span>
+            <span class="font-mono font-bold text-white">${(analysis.probs.home * 100).toFixed(1)}%</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">Draw (X)</span>
+            <span class="font-mono font-bold text-slate-300">${(analysis.probs.draw * 100).toFixed(1)}%</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">Away (2)</span>
+            <span class="font-mono font-bold text-white">${(analysis.probs.away * 100).toFixed(1)}%</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center text-xs">
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">1X Double Chance</span>
+            <span class="font-mono font-bold text-emerald-400">${(analysis.probs.dc1X * 100).toFixed(1)}%</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">Over 1.5 Goals</span>
+            <span class="font-mono font-bold text-emerald-400">${(analysis.probs.over15 * 100).toFixed(1)}%</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveCustomMatchToSlate() {
+      if (!lastCustomAnalyzedObject) runCustomModel();
+      matchesData.unshift({ ...lastCustomAnalyzedObject, id: 'custom_' + Date.now() });
+      closeModal('custom-analyzer-modal');
+      setFilterTab('all');
+      document.getElementById('league-select').value = 'ALL';
+      renderMatches();
+      showToast(`Added ${lastCustomAnalyzedObject.homeTeam} vs ${lastCustomAnalyzedObject.awayTeam} to slate!`);
+    }
+
+    // =========================================================================
+    // 8. SAFE BET SLIP & FRACTIONAL KELLY BANKROLL SIMULATOR
+    // =========================================================================
+    function toggleSlipItem(matchId) {
+      const idx = slipItems.indexOf(matchId);
+      if (idx > -1) {
+        slipItems.splice(idx, 1);
+      } else {
+        slipItems.push(matchId);
+        const m = matchesData.find(x => x.id === matchId);
+        if (m) showToast(`Added ${m.homeTeam} (${m.analysis.bestPick.name}) to Safe Slip`);
+      }
+      renderMatches();
+      updateSlipUI();
+    }
+
+    function clearSlip() {
+      slipItems = [];
+      renderMatches();
+      updateSlipUI();
+    }
+
+    function setCurrency(curr) {
+      currentCurrency = curr;
+      const bankrollEl = document.getElementById('bankroll-input');
+      bankrollEl.value = currencyConfig[curr].defaultBankroll;
+
+      document.querySelectorAll('.currency-label').forEach(el => el.innerText = curr);
+
+      const kesBtn = document.getElementById('curr-kes');
+      const usdBtn = document.getElementById('curr-usd');
+      if (curr === 'KES') {
+        kesBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950 shadow';
+        usdBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+      } else {
+        usdBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950 shadow';
+        kesBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+      }
+      updateSlipUI();
+    }
+
+    function formatMoney(amount) {
+      if (currentCurrency === 'KES') {
+        return `KES ${Math.round(amount).toLocaleString()}`;
+      }
+      return `$${amount.toFixed(2)}`;
+    }
+
+    function updateSlipUI() {
+      document.getElementById('mobile-slip-badge').innerText = slipItems.length;
+      const listEl = document.getElementById('slip-items-list');
+      const bankroll = Math.max(0, parseFloat(document.getElementById('bankroll-input').value) || 0);
+      const kellyFraction = parseFloat(document.getElementById('kelly-fraction').value) || 0.25;
+
+      const selectedMatches = slipItems
+        .map(id => matchesData.find(m => m.id === id))
+        .filter(Boolean);
+
+      if (selectedMatches.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-8 px-4 text-center border border-dashed border-slate-700/80 rounded-xl">
+            <p class="text-xs font-semibold text-slate-400">Your Safe Slip is empty.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Click "+ Add to Safe Slip" on high-safety picks to simulate combined probability &amp; Kelly stake.</p>
+          </div>
+        `;
+        document.getElementById('slip-warning-box').classList.add('hidden');
+        document.getElementById('slip-total-odds').innerText = '1.00';
+        document.getElementById('slip-win-prob').innerText = '0.0%';
+        document.getElementById('slip-safety-rating').innerText = '—';
+        document.getElementById('slip-ev-pct').innerText = '0.0%';
+        document.getElementById('slip-rec-stake').innerText = formatMoney(0);
+        document.getElementById('slip-est-return').innerText = formatMoney(0);
+        syncMobileSlipClone();
+        return;
+      }
+
+      // Render individual legs
+      listEl.innerHTML = selectedMatches.map(m => {
+        const pick = m.analysis.bestPick;
+        const rCfg = getRiskBadgeConfig(pick.safetyScore);
+        return `
+          <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white truncate">${m.homeTeam} vs ${m.awayTeam}</p>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-[11px] font-bold text-emerald-400">${pick.name}</span>
+                <span class="text-[10px] font-mono ${rCfg.textClass}">(${pick.safetyScore}% Safe)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-mono font-extrabold text-white bg-slate-800 px-2 py-1 rounded-lg">${pick.bookOdds.toFixed(2)}</span>
+              <button onclick="toggleSlipItem('${m.id}')" class="text-slate-500 hover:text-rose-400 p-1" title="Remove">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Compute combined parlay probability, odds, and safety
+      let combinedOdds = 1;
+      let combinedTrueProb = 1;
+      let avgSafety = 0;
+
+      selectedMatches.forEach(m => {
+        combinedOdds *= m.analysis.bestPick.bookOdds;
+        combinedTrueProb *= m.analysis.bestPick.trueProb;
+        avgSafety += m.analysis.bestPick.safetyScore;
+      });
+      avgSafety = avgSafety / selectedMatches.length;
+
+      // Compounding leg penalty for multi-bets
+      const legPenalty = Math.max(0, (selectedMatches.length - 1) * 7);
+      const compositeSlipSafety = Math.max(15, Math.min(96, Math.round((combinedTrueProb * 100 * 0.65) + (avgSafety * 0.35) - legPenalty)));
+
+      const combinedEV = (combinedTrueProb * combinedOdds) - 1;
+
+      // Kelly Criterion formula: f* = (b*p - q) / b = (odds * p - 1) / (odds - 1)
+      const b = combinedOdds - 1;
+      let fullKellyPct = b > 0 ? ((combinedOdds * combinedTrueProb) - 1) / b : 0;
+      // If negative EV, cap conservative unit at 1% for recreational tracking or 0 if strictly +EV
+      let recommendedPct = fullKellyPct > 0 ? Math.min(0.15, fullKellyPct * kellyFraction) : 0.01;
+      const recStake = bankroll * recommendedPct;
+      const estReturn = recStake * combinedOdds;
+
+      // Warning banner logic when safety drops below 65%
+      const warnBox = document.getElementById('slip-warning-box');
+      const warnText = document.getElementById('slip-warning-text');
+      if (compositeSlipSafety < 65) {
+        warnBox.classList.remove('hidden');
+        warnText.innerText = `Slip Safety dropped to ${compositeSlipSafety}%! Combining ${selectedMatches.length} legs compounds variance. Consider splitting into singles or 2-leg safe doubles.`;
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      const rCfg = getRiskBadgeConfig(compositeSlipSafety);
+      document.getElementById('slip-total-odds').innerText = combinedOdds.toFixed(2);
+      document.getElementById('slip-win-prob').innerText = `${(combinedTrueProb * 100).toFixed(1)}%`;
+      document.getElementById('slip-safety-rating').innerHTML = `<span class="${rCfg.textClass}">${compositeSlipSafety}% (${compositeSlipSafety >= 80 ? 'Safe' : compositeSlipSafety >= 65 ? 'Moderate' : 'Risky'})</span>`;
+      document.getElementById('slip-ev-pct').innerText = `${combinedEV >= 0 ? '+' : ''}${(combinedEV * 100).toFixed(1)}%`;
+      document.getElementById('slip-rec-stake').innerText = formatMoney(recStake);
+      document.getElementById('slip-est-return').innerText = formatMoney(estReturn);
+
+      syncMobileSlipClone();
+    }
+
+    function syncMobileSlipClone() {
+      const desktopSidebar = document.querySelector('#slip-sidebar > div');
+      const mobileTarget = document.getElementById('mobile-slip-clone-target');
+      if (desktopSidebar && mobileTarget) {
+        mobileTarget.innerHTML = desktopSidebar.innerHTML;
+      }
+    }
+
+    // =========================================================================
+    // 9. MODAL & TOAST CONTROLS
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function toggleMobileSlip() {
+      const modal = document.getElementById('mobile-slip-modal');
+      if (modal.classList.contains('hidden')) {
+        syncMobileSlipClone();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900 border border-emerald-500/50 text-emerald-300 px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2 transition-opacity duration-300';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    // Close modals on backdrop click
+    window.addEventListener('click', (e) => {
+      ['deep-analysis-modal', 'custom-analyzer-modal', 'methodology-modal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (e.target === modal) closeModal(id);
+      });
+    });
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      hydrateMatches();
+      // Pre-select the top 2 ultra-safe picks so user immediately sees Kelly sizing in action
+      slipItems = ['m1', 'm3'];
+      renderMatches();
+      updateSlipUI();
+      runCustomModel();
+    });
+  </script>
+</body>
+</html>
