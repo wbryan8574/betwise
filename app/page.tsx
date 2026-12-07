@@ -201,7 +201,7 @@ export default function Home() {
               {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
             </div>
             <div className="insight-grid">
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Football fixtures returned by the connected provider for the selected date." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified football fixtures and results returned for the next seven days." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "WorldCup26 connected" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
             </div>
@@ -221,7 +221,7 @@ export default function Home() {
 
           {activeNav === "Match centre" && <>
             <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
-            <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Today's fixtures <span className="live-pill">{connected ? "WORLD CUP 26 DATA" : "DATA UNAVAILABLE"}</span></h2></div></div>
+            <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Upcoming fixtures · next 7 days <span className="live-pill">{connected ? "WORLD CUP 26 DATA" : "DATA UNAVAILABLE"}</span></h2></div></div>
             <div className="fixture-toolbar">
               <div className="feed-note"><span className="status-dot"/>{connected ? "WorldCup26 football fixtures" : "Verified football feed unavailable"}</div>
               <div className="fixture-actions">
