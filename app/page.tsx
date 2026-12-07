@@ -21,8 +21,6 @@ type Fixture = {
   awayLogo?: string;
   homeGoals: number | null;
   awayGoals: number | null;
-  homeTeamId?: string;
-  awayTeamId?: string;
   leagueSlug?: string;
 };
 
@@ -205,7 +203,7 @@ export default function Home() {
             <div className="insight-grid">
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Football fixtures returned by the connected provider for the selected date." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Provider connected" : "Preview only"}</h3><p>BetWise distinguishes provider data from preview content and does not invent missing results.</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "WorldCup26 connected" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
             </div>
             <section className="hero-panel">
               <div className="hero-content">
@@ -235,7 +233,7 @@ export default function Home() {
               {loading ? <div className="empty-state"><div className="loader"/><p>Loading match data…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
                 <div className="fixture-league"><span className="league-symbol">{fixture.country.slice(0, 1)}</span><span>{fixture.league}</span><span className="league-country">{fixture.country}</span></div>
                 <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{fixture.status === "NS" ? localTime(fixture.date) : fixture.status === "LIVE" || fixture.status === "1H" || fixture.status === "2H" ? <><i className="live-dot"/>{fixture.elapsed ?? ""}&apos;</> : `${fixture.homeGoals ?? 0} : ${fixture.awayGoals ?? 0}`}<small>{fixture.status === "NS" ? "KICK-OFF" : fixture.status}</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
-                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{connected ? "Analysis available" : "Analysis preview"}</strong><small>{connected ? "Review recent team form and match data" : "Waiting for verified competition history"}</small></div></div>
+                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{connected ? "Analysis available" : "Analysis requires verified history"}</strong><small>{connected ? "Review recent team form and match data" : "Waiting for verified competition history"}</small></div></div>
                 <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse <span>↗</span></button>
               </article>) : <div className="empty-state"><Search size={22}/><p>No fixtures match this search.</p></div>}
             </div>
