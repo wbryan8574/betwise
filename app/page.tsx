@@ -22,6 +22,9 @@ type Fixture = {
   homeGoals: number | null;
   awayGoals: number | null;
   leagueSlug?: string;
+  sources?: string[];
+  verification?: string;
+  dataWarning?: string;
 };
 
 type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
@@ -113,11 +116,11 @@ export default function Home() {
       })
       .then(data => {
         if (!alive) return;
-        const hasLiveProviderData = Boolean(data.configured && data.provider === "WorldCup26" && Array.isArray(data.fixtures));
+        const hasLiveProviderData = Boolean(data.configured && (data.provider === "WorldCup26" || data.provider === "Multi-source") && Array.isArray(data.fixtures));
         setConnected(hasLiveProviderData);
         if (hasLiveProviderData) {
           setFixtures(data.fixtures);
-          setMessage(data.fixtures.length ? "WorldCup26 · " + (data.count ?? data.fixtures.length) + " fixtures returned for " + (data.date || "today") + "." : "WorldCup26 is connected, but no fixtures were returned for this date window.");
+          setMessage(data.fixtures.length ? "Multi-source · " + (data.count ?? data.fixtures.length) + " fixtures returned for " + (data.date || "today") + ". Sources: " + (Array.isArray(data.sources) ? data.sources.join(", ") : "WorldCup26") : "WorldCup26 is connected, but no fixtures were returned for this date window.");
         } else {
           setFixtures([]);
           setMessage(data.message || "No verified football fixtures are currently available from WorldCup26.");
@@ -180,7 +183,7 @@ export default function Home() {
           <button className="mobile-menu icon-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20}/></button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{activeNav}</strong></div>
           <div className="top-actions">
-            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Provider connected" : "Preview mode"}</div>
+            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source data connected" : "No verified data feed"}</div>
             <button className="icon-button notification" aria-label="Notifications"><Bell size={18}/><i/></button>
             <div className="top-avatar">BW</div>
           </div>
@@ -193,7 +196,7 @@ export default function Home() {
               <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selections 1, 2, 3" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
               <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selections 1, 2, 3" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
-            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "WorldCup26 connected" : "Football data unavailable"}</div>
+            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source connected" : "Football data unavailable"}</div>
           </div>
 
           {activeNav === "Overview" && <>
@@ -203,7 +206,7 @@ export default function Home() {
             <div className="insight-grid">
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified football fixtures and results returned for the next seven days." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "WorldCup26 connected" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Multiple sources connected" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
             </div>
             <section className="hero-panel">
               <div className="hero-content">
@@ -223,7 +226,7 @@ export default function Home() {
             <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
             <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Upcoming fixtures · next 7 days <span className="live-pill">{connected ? "WORLD CUP 26 DATA" : "DATA UNAVAILABLE"}</span></h2></div></div>
             <div className="fixture-toolbar">
-              <div className="feed-note"><span className="status-dot"/>{connected ? "WorldCup26 football fixtures" : "Verified football feed unavailable"}</div>
+              <div className="feed-note"><span className="status-dot"/>{connected ? "WorldCup26 + OpenLigaDB fixtures; OpenFootball history cross-check" : "Verified football feed unavailable"}</div>
               <div className="fixture-actions">
                 <div className="search-box"><Search size={16}/><input placeholder="Search teams or leagues" value={search} onChange={e => setSearch(e.target.value)}/></div>
                 <button className="analyse-button" onClick={() => setFixtureRefresh(value => value + 1)} disabled={loading}>{loading ? "Refreshing…" : "Refresh"} <span>↻</span></button>
@@ -233,7 +236,7 @@ export default function Home() {
               {loading ? <div className="empty-state"><div className="loader"/><p>Loading match data…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
                 <div className="fixture-league"><span className="league-symbol">{fixture.country.slice(0, 1)}</span><span>{fixture.league}</span><span className="league-country">{fixture.country}</span></div>
                 <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{fixture.status === "NS" ? localTime(fixture.date) : fixture.status === "LIVE" || fixture.status === "1H" || fixture.status === "2H" ? <><i className="live-dot"/>{fixture.elapsed ?? ""}&apos;</> : `${fixture.homeGoals ?? 0} : ${fixture.awayGoals ?? 0}`}<small>{fixture.status === "NS" ? "KICK-OFF" : fixture.status}</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
-                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{connected ? "Analysis available" : "Analysis requires verified history"}</strong><small>{connected ? "Review recent team form and match data" : "Waiting for verified competition history"}</small></div></div>
+                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{fixture.verification === "source-conflict" ? "Source disagreement detected" : fixture.verification === "cross-checked" ? "Fixture cross-checked" : connected ? "Analysis requires history check" : "Analysis requires verified history"}</strong><small>{fixture.sources?.join(" + ") || "Source not reported"}{fixture.dataWarning ? " · " + fixture.dataWarning : ""}</small></div></div>
                 <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse <span>↗</span></button>
               </article>) : <div className="empty-state"><Search size={22}/><p>No fixtures match this search.</p></div>}
             </div>
@@ -268,7 +271,7 @@ export default function Home() {
                 ["Half-time / full-time","Predicts the result at half-time and at the end of regular time. The exact combination must be correct."]
               ].map(([title, description]) => <article className="fixture-card" key={title}><div className="fixture-league"><strong>{title}</strong></div><p>{description}</p></article>)}
             </div>
-            <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model uses recent completed team results from WorldCup26 and a Poisson goals framework. It does not yet include confirmed line-ups, injuries, measured expected-goals data or every bookmaker market. Other sports need their own verified data and sport-specific models before analysis is enabled.</p></div>
+            <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model combines completed results from WorldCup26, OpenFootball and OpenLigaDB where competition coverage overlaps, then removes duplicate match records before modelling. It does not yet include confirmed line-ups, injuries, measured expected-goals data or every bookmaker market. Other sports need their own verified data and sport-specific models before analysis is enabled.</p></div>
           </>}
 
           {activeNav === "My analysis" && <>
