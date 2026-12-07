@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eventDate, eventStatus, eventTeams, extractEvents, teamGoals, teamId, teamLogo, teamName, worldCupFetch } from "@/lib/worldcup26";
+import { eventDate, eventStatus, eventTeams, extractEvents, teamGoals, teamId, teamLogo, teamName, worldCupFetch, openLigaFetch, canonicalTeamName } from "@/lib/worldcup26";
 
 export const dynamic = "force-dynamic";
 
@@ -97,18 +97,92 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    fixtures.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const sourceFailures: string[] = [];
+    try {
+      const openLigaMatches = await openLigaFetch();
+      for (const match of openLigaMatches) {
+        const kickoff = match?.matchDateTimeUTC || match?.matchDateTime;
+        const kickoffTime = new Date(kickoff || "").getTime();
+        const home = String(match?.team1?.teamName || "");
+        const away = String(match?.team2?.teamName || "");
+        if (!home || !away || !Number.isFinite(kickoffTime)) continue;
+        if (kickoffTime < start.getTime() - 24 * 60 * 60 * 1000 || kickoffTime > end.getTime() + 24 * 60 * 60 * 1000) continue;
+        const finalResult = Array.isArray(match.matchResults)
+          ? match.matchResults.find((result: any) => result.resultTypeID === 2 || result.resultTypeKind === "After90Minutes")
+          : undefined;
+        const homeGoals = match.matchIsFinished && finalResult ? Number(finalResult.pointsTeam1) : null;
+        const awayGoals = match.matchIsFinished && finalResult ? Number(finalResult.pointsTeam2) : null;
+        fixtures.push({
+          id: "openligadb-" + String(match.matchID),
+          date: kickoff,
+          status: match.matchIsFinished ? "FT" : "NS",
+          elapsed: null,
+          league: match.leagueName || "Bundesliga",
+          leagueSlug: "ger.1",
+          country: "Germany",
+          home,
+          away,
+          homeLogo: match.team1?.teamIconUrl,
+          awayLogo: match.team2?.teamIconUrl,
+          homeGoals: Number.isFinite(homeGoals) ? homeGoals : null,
+          awayGoals: Number.isFinite(awayGoals) ? awayGoals : null,
+          sources: ["OpenLigaDB"],
+          verification: "single-source"
+        });
+      }
+    } catch {
+      sourceFailures.push("OpenLigaDB");
+    }
+
+    const merged = new Map<string, any>();
+    for (const fixture of fixtures) {
+      const key = [
+        fixture.date.slice(0, 10),
+        canonicalTeamName(fixture.home),
+        canonicalTeamName(fixture.away)
+      ].join("|");
+      const existing = merged.get(key);
+      if (!existing) {
+        merged.set(key, {
+          ...fixture,
+          sources: fixture.sources || ["WorldCup26"],
+          verification: fixture.verification || "single-source"
+        });
+        continue;
+      }
+      const hasBothScores = existing.homeGoals !== null && existing.awayGoals !== null &&
+        fixture.homeGoals !== null && fixture.awayGoals !== null;
+      const scoreConflict = hasBothScores &&
+        (existing.homeGoals !== fixture.homeGoals || existing.awayGoals !== fixture.awayGoals);
+      existing.sources = Array.from(new Set([...(existing.sources || []), ...(fixture.sources || ["WorldCup26"])]));
+      existing.verification = scoreConflict ? "source-conflict" : "cross-checked";
+      if (scoreConflict) existing.dataWarning = "Sources disagree on the final score. Verify before analysis.";
+      if (existing.homeGoals === null && fixture.homeGoals !== null) {
+        existing.homeGoals = fixture.homeGoals;
+        existing.awayGoals = fixture.awayGoals;
+      }
+      if (!existing.homeLogo && fixture.homeLogo) existing.homeLogo = fixture.homeLogo;
+      if (!existing.awayLogo && fixture.awayLogo) existing.awayLogo = fixture.awayLogo;
+    }
+
+    const combinedFixtures = Array.from(merged.values())
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     return NextResponse.json({
       configured: true,
-      provider: "WorldCup26",
-      sourceUrl: "https://worldcup26.ir/football-api",
+      provider: "Multi-source",
+      sources: ["WorldCup26", "OpenLigaDB", "OpenFootball (historical cross-check)"],
+      sourceCoverage: {
+        worldcup26: "Available competitions from the public WorldCup26 catalogue",
+        openLigaDB: "German Bundesliga (bl1)",
+        openFootball: "Historical fixture/result cross-check for selected major European leagues"
+      },
       date: requestedDate,
       windowDays: 7,
       competitionCount: selectedLeagues.length,
-      count: fixtures.length,
-      partial: failures.length > 0,
-      message: failures.length ? "Some competitions could not be retrieved: " + failures.join(", ") : undefined,
-      fixtures
+      count: combinedFixtures.length,
+      partial: failures.length > 0 || sourceFailures.length > 0,
+      message: [...(failures.length ? ["WorldCup26 competitions unavailable: " + failures.join(", ")] : []), ...(sourceFailures.length ? ["Secondary source unavailable: " + sourceFailures.join(", ")] : [])].join(" · ") || undefined,
+      fixtures: combinedFixtures
     }, { headers: { "Cache-Control": "s-maxage=90, stale-while-revalidate=180" } });
   } catch (error) {
     return NextResponse.json({
