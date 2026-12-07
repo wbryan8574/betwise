@@ -176,25 +176,25 @@ export default function BetikaBoard() {
         {slips.map((slip, index) => <article className="slip-card" key={index}>
           <div className="slip-card-head">
             <div><span className="betika-sport">SLIP {index + 1}</span><h3>{slip.complete ? "15 selections assembled" : "Insufficient verified selections"}</h3></div>
-            <strong className="slip-total">{slip.odds.toFixed(2)}x</strong>
+            
           </div>
           {slip.picks.length ? <div className="slip-picks">
             {slip.picks.map((pick, pickIndex) => <div className="slip-pick" key={pick.id}>
-              <div className="slip-pick-top"><strong>{pick.fixture}</strong><b>{pick.odds.toFixed(2)}</b></div>
-              <div className="slip-pick-detail">{pick.sport} · {pick.market}: {pick.selection}</div>
-              <div className="slip-pick-detail">Bookmaker-implied probability: {(pick.probability * 100).toFixed(1)}% · Odds updated: {time(pick.updatedAt)}</div>
+              <div className="slip-pick-top"><strong>{pick.fixture}</strong></div>
+              <div className="slip-pick-detail">{pick.sport} · {pick.market}</div>
+              <div className="slip-pick-detail">Selection: <strong>{pick.selection}</strong></div>
+              <div className="slip-pick-detail">Market data checked: {time(pick.updatedAt)}</div>
             </div>)}
           </div> : <p className="slip-empty">No eligible upcoming markets with fresh prices.</p>}
           <div className="slip-summary">
             <span>{slip.picks.length} selections</span>
-            <span>Indicative combined probability: {(slip.probability * 100).toFixed(2)}%</span>
           </div>
           <div className={slip.complete ? "slip-status complete" : "slip-status incomplete"}>
             {slip.complete ? "15-selection slip ready for review" : "PASS · Fewer than 15 verified selections"}
           </div>
         </article>)}
       </div>}
-      <p className="slip-caveat"><ShieldAlert size={15}/> Probabilities are bookmaker-implied and normalised within each market, not independent forecasts. Combined probability multiplies those estimates and assumes independence. Correlated outcomes, bookmaker margin and price movement can make the true chance different. These slips are analytical suggestions, not guarantees or instructions to stake.</p>
+      <p className="slip-caveat"><ShieldAlert size={15}/> Odds are used internally to rank available markets but are intentionally hidden from the generated slips. These are analytical selections, not guarantees. Confirm the fixture and market in Betika before placing any bet.</p>
     </section>
     <div className="betika-disclaimer">
       <span>Data source: OddsRelay · Bookmaker: Betika Kenya</span>
