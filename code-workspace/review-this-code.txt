@@ -1,0 +1,26 @@
+BETWISE AI CODE REVIEW REQUEST
+
+File or feature:
+[Example: app/page.tsx]
+
+What I want changed:
+[Describe the improvement or bug fix]
+
+Expected behaviour:
+[What should happen]
+
+Actual behaviour:
+[What happens instead]
+
+Exact error message (if any):
+[Paste error text]
+
+Steps to reproduce:
+1.
+2.
+3.
+
+Relevant code:
+[Paste code here, or create a separate file in this folder.]
+
+IMPORTANT: Do not include API keys, passwords, access tokens, private keys, or other secrets.
