@@ -14,6 +14,14 @@ function compactDate(date: Date) {
 
 type DatedSample = { date: number; sample: TeamGoalSample; source: string };
 
+function isValidScore(value: number) {
+  return Number.isInteger(value) && value >= 0 && value <= 20;
+}
+
+function isRecentCompletedMatch(timestamp: number, fromDate: Date) {
+  return Number.isFinite(timestamp) && timestamp >= fromDate.getTime() && timestamp <= Date.now();
+}
+
 async function recentTeamResults(leagueSlug: string, requestedTeam: string): Promise<{
   samples: TeamGoalSample[];
   sources: string[];
@@ -54,9 +62,9 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
         if (!homeMatch && !awayMatch) continue;
         const homeGoals = teamGoals(home);
         const awayGoals = teamGoals(away);
-        if (homeGoals === null || awayGoals === null) continue;
+        if (homeGoals === null || awayGoals === null || !isValidScore(homeGoals) || !isValidScore(awayGoals)) continue;
         const timestamp = new Date(eventDate(event)).getTime();
-        if (!Number.isFinite(timestamp)) continue;
+        if (!isRecentCompletedMatch(timestamp, fromDate)) continue;
         samples.push({
           date: timestamp,
           source: "WorldCup26",
@@ -77,6 +85,7 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
     const secondary = openFootballSample(matches, requestedTeam);
     if (secondary.length) {
       for (const item of secondary) {
+        if (!isRecentCompletedMatch(item.date, fromDate) || !isValidScore(item.goalsFor) || !isValidScore(item.goalsAgainst)) continue;
         samples.push({
           date: item.date,
           source: "OpenFootball",
@@ -106,7 +115,7 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
         const homeGoals = Number(result.pointsTeam1);
         const awayGoals = Number(result.pointsTeam2);
         const timestamp = new Date(match.matchDateTimeUTC || match.matchDateTime || "").getTime();
-        if (!Number.isFinite(timestamp) || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) continue;
+        if (!isRecentCompletedMatch(timestamp, fromDate) || !isValidScore(homeGoals) || !isValidScore(awayGoals)) continue;
         samples.push({
           date: timestamp,
           source: "OpenLigaDB",
@@ -141,17 +150,16 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
       corroboratedRecords++;
     }
   }
-  const recent = Array.from(byDate.values())
+  const uniqueUsable = Array.from(byDate.values())
     .filter((item): item is DatedSample => item !== null)
-    .sort((a, b) => b.date - a.date)
-    .slice(0, 10)
-    .map(item => item.sample);
+    .sort((a, b) => b.date - a.date);
+  const recent = uniqueUsable.slice(0, 10).map(item => item.sample);
   return {
     samples: recent,
     sources: Array.from(sources),
     sourceEvidence: {
       fetchedRecords: Object.fromEntries(sourceCounts),
-      usableUniqueMatches: recent.length,
+      usableUniqueMatches: uniqueUsable.length,
       corroboratedRecords,
       conflictingRecords,
       latestMatchDate: recent.length ? new Date(Math.max(...recent.map(item => item.date || 0))).toISOString() : null
