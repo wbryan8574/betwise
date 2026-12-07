@@ -36,51 +36,6 @@ type MatchAnalysis = {
   limitations: string[];
 };
 
-use client";
-
-import { useEffect, useMemo, useState } from "react";
-import BetikaBoard from "@/components/betika-board";
-import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, CalendarDays, Check,
-  ChevronDown, CircleHelp, Clock3, Compass, Flame, Gauge, LayoutDashboard,
-  Menu, Search, ShieldCheck, Sparkles, Trophy, X
-} from "lucide-react";
-
-type Fixture = {
-  id: number;
-  date: string;
-  status: string;
-  elapsed: number | null;
-  league: string;
-  country: string;
-  home: string;
-  away: string;
-  homeLogo?: string;
-  awayLogo?: string;
-  homeGoals: number | null;
-  awayGoals: number | null;
-  homeTeamId?: string;
-  awayTeamId?: string;
-  leagueSlug?: string;
-};
-
-type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
-
-type MatchAnalysis = {
-  sampleSize: { home: number; away: number };
-  expectedGoals: { home: number; away: number };
-  probabilities: { homeWin: number; draw: number; awayWin: number; homeOrDraw: number; awayOrDraw: number; over15: number; over25: number; btts: number };
-  confidence: string;
-  limitations: string[];
-};
-
-const demoFixtures: Fixture[] = [
-  { id: 1, date: "", status: "NS", elapsed: null, league: "Premier League", country: "England", home: "Arsenal", away: "Aston Villa", homeGoals: null, awayGoals: null },
-  { id: 2, date: "", status: "NS", elapsed: null, league: "La Liga", country: "Spain", home: "Real Sociedad", away: "Barcelona", homeGoals: null, awayGoals: null },
-  { id: 3, date: "", status: "NS", elapsed: null, league: "Serie A", country: "Italy", home: "Atalanta", away: "AC Milan", homeGoals: null, awayGoals: null },
-  { id: 4, date: "", status: "NS", elapsed: null, league: "Bundesliga", country: "Germany", home: "Leverkusen", away: "Dortmund", homeGoals: null, awayGoals: null }
-];
-
 const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
 
 function initials(name: string) {
@@ -114,8 +69,8 @@ export default function Home() {
   }, []);
 
   async function analyzeFixture(fixture: Fixture) {
-    if (!connected || !fixture.homeTeamId || !fixture.awayTeamId) {
-      setAnalysisError("Live historical match data is required. This preview fixture cannot be analysed.");
+    if (!connected || !fixture.leagueSlug) {
+      setAnalysisError("Verified competition history is unavailable for this fixture. Analysis is disabled until sufficient completed results are available.");
       setAnalysis(null);
       setAnalysisFixture(fixture);
       return;
@@ -125,9 +80,7 @@ export default function Home() {
     setAnalysisError("");
     setAnalysisLoading(true);
     try {
-      const params = new URLSearchParams({ homeTeamId: String(fixture.homeTeamId), awayTeamId: String(fixture.awayTeamId) });
-      if (fixture.leagueId) params.set("leagueId", String(fixture.leagueId));
-      if (fixture.season) params.set("season", String(fixture.season));
+      const params = new URLSearchParams({ leagueSlug: fixture.leagueSlug, homeTeam: fixture.home, awayTeam: fixture.away });
       const response = await fetch("/api/analysis?" + params.toString());
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Analysis could not be completed.");
@@ -166,17 +119,17 @@ export default function Home() {
         setConnected(hasLiveProviderData);
         if (hasLiveProviderData) {
           setFixtures(data.fixtures);
-          setMessage(data.fixtures.length ? "WorldCup26 · " + (data.count ?? data.fixtures.length) + " fixtures returned for " + (data.date || "today") + "." : "API-Sports is connected, but no fixtures were returned for this date.");
+          setMessage(data.fixtures.length ? "WorldCup26 · " + (data.count ?? data.fixtures.length) + " fixtures returned for " + (data.date || "today") + "." : "WorldCup26 is connected, but no fixtures were returned for this date window.");
         } else {
-          setFixtures(demoFixtures);
-          setMessage(data.message || "Showing clearly labelled preview fixtures. Connect API-Sports for live data.");
+          setFixtures([]);
+          setMessage(data.message || "No verified football fixtures are currently available from WorldCup26.");
         }
       })
       .catch(error => {
         if (!alive) return;
         setConnected(false);
-        setFixtures(demoFixtures);
-        setMessage((error instanceof Error ? error.message : "Unable to load live fixtures.") + " Showing preview data instead.");
+        setFixtures([]);
+        setMessage(error instanceof Error ? error.message : "Unable to load verified football fixtures.");
       })
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
@@ -250,7 +203,7 @@ export default function Home() {
               {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
             </div>
             <div className="insight-grid">
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Preview"} available</h3><p>{connected ? "Football fixtures returned by the connected provider for the selected date." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Football fixtures returned by the connected provider for the selected date." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Provider connected" : "Preview only"}</h3><p>BetWise distinguishes provider data from preview content and does not invent missing results.</p></div>
             </div>
