@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
             name: outcome.name || "Selection",
             price: outcome.price ?? outcome.back_price
           }))
-      })).filter((market) => market.outcomes.length);
+      })).filter((market) => market.outcomes.length && isFresh(market.updatedAt));
       if (!markets.length) return [];
       return [{
         id: event.event_id || event.id || `${event.home_team || "event"}-${event.commence_time || ""}`,
