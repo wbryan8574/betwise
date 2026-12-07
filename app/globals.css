@@ -12,3 +12,25 @@
 .betika-section{margin:30px 0 36px;padding:20px;border:1px solid #304431;border-radius:13px;background:linear-gradient(145deg,#102019,#0b1712)}
 .betika-heading{margin:0 0 14px;align-items:flex-start}.betika-heading h2{margin-top:7px}.betika-subtitle{margin:7px 0 0;color:#84978b;font-size:10px;line-height:1.5}.betika-refresh{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #36503a;border-radius:7px;background:#17291d;color:#c8ed9f;font-size:10px}.betika-refresh:disabled{opacity:.55;cursor:wait}.betika-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 13px}.betika-filter{white-space:nowrap;padding:7px 10px;border:1px solid #2b3d31;border-radius:6px;background:#0c1812;color:#9aab9e;font-size:10px}.betika-filter.active{border-color:#63894c;background:#213624;color:#d9f5bd}.betika-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.betika-event{min-width:0;padding:13px;border:1px solid #273a2e;border-radius:9px;background:#0a1510}.betika-event-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.betika-sport{color:#a8df78;font:9px 'DM Mono';letter-spacing:.5px;text-transform:uppercase}.betika-time{display:flex;align-items:center;gap:5px;color:#7f9286;font-size:9px}.betika-teams{margin:11px 0 10px;color:#e2ece2;font:700 13px Manrope}.betika-teams span{color:#728479;font-weight:400}.betika-score{font:10px 'DM Mono';color:#c9e9a8;margin:-3px 0 8px}.betika-markets{display:grid;gap:8px}.betika-market-title{margin-bottom:5px;color:#879a8c;font:9px 'DM Mono';text-transform:uppercase;letter-spacing:.8px}.betika-outcomes{display:flex;flex-wrap:wrap;gap:5px}.betika-outcome{flex:1 1 30%;min-width:70px;display:flex;justify-content:space-between;align-items:center;gap:7px;padding:8px 9px;border:1px solid #263b2b;border-radius:6px;background:#132219;color:#a7b7a9;font-size:9px}.betika-outcome strong{color:#d8f3bd;font:700 11px 'DM Mono'}.betika-event-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:11px;padding-top:9px;border-top:1px solid #1d2d23;color:#75887c;font-size:8px}.fresh-dot,.stale-dot{width:6px;height:6px;border-radius:50%;background:#9be16b;display:inline-block}.stale-dot{background:#d5a65d}.betika-empty{padding:20px;border:1px dashed #344a37;border-radius:8px;text-align:center}.betika-empty strong{color:#d9e8d9;font:700 12px Manrope}.betika-empty p{margin:7px auto 0;max-width:550px;color:#91a296;font-size:10px;line-height:1.6}.betika-empty small{display:block;margin-top:8px;color:#c5a16c;font:9px 'DM Mono'}.betika-disclaimer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#708378;font-size:9px;line-height:1.5}.spin-icon{animation:spin .8s linear infinite}
 @media(max-width:800px){.betika-section{padding:14px;margin:24px 0}.betika-events{grid-template-columns:1fr}.betika-heading{gap:10px}.betika-refresh{font-size:0;padding:8px}.betika-refresh svg{width:15px;height:15px}.betika-disclaimer{display:grid;gap:4px}}
+
+
+/* Odds-target slip builder */
+.slip-generator { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line, rgba(255,255,255,.1)); }
+.slip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.slip-card { min-width: 0; padding: 18px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 16px; background: rgba(255,255,255,.025); }
+.slip-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.slip-card-head h3 { margin: 7px 0 0; font-size: 17px; }
+.slip-total { font-size: 22px; color: var(--accent, #64d6a3); font-variant-numeric: tabular-nums; }
+.slip-picks { display: grid; gap: 10px; }
+.slip-pick { padding: 10px 0; border-top: 1px solid var(--line, rgba(255,255,255,.1)); }
+.slip-pick-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 13px; }
+.slip-pick-top b { white-space: nowrap; color: var(--accent, #64d6a3); }
+.slip-pick-detail { margin-top: 5px; color: var(--muted, #9aa9a1); font-size: 11px; line-height: 1.5; }
+.slip-summary { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line, rgba(255,255,255,.1)); font-size: 12px; }
+.slip-status { margin-top: 12px; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+.slip-status.complete { color: #70e0ae; background: rgba(50,190,125,.1); }
+.slip-status.incomplete { color: #e9bd73; background: rgba(220,160,60,.1); }
+.slip-empty { color: var(--muted, #9aa9a1); font-size: 12px; }
+.slip-caveat { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 4px; color: var(--muted, #9aa9a1); font-size: 11px; line-height: 1.6; }
+.slip-caveat svg { flex: 0 0 auto; margin-top: 2px; }
+@media (max-width: 900px) { .slip-grid { grid-template-columns: 1fr; } }
