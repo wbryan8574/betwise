@@ -50,8 +50,8 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
         samples.push({
           date: timestamp,
           sample: homeMatch
-            ? { goalsFor: homeGoals, goalsAgainst: awayGoals }
-            : { goalsFor: awayGoals, goalsAgainst: homeGoals }
+            ? { goalsFor: homeGoals, goalsAgainst: awayGoals, venue: "home", date: timestamp }
+            : { goalsFor: awayGoals, goalsAgainst: homeGoals, venue: "away", date: timestamp }
         });
         sources.add("WorldCup26");
       }
@@ -68,7 +68,7 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
       for (const item of secondary) {
         samples.push({
           date: item.date,
-          sample: { goalsFor: item.goalsFor, goalsAgainst: item.goalsAgainst }
+          sample: { goalsFor: item.goalsFor, goalsAgainst: item.goalsAgainst, venue: item.venue || "unknown", date: item.date }
         });
       }
       sources.add("OpenFootball");
@@ -98,8 +98,8 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
         samples.push({
           date: timestamp,
           sample: isHome
-            ? { goalsFor: homeGoals, goalsAgainst: awayGoals }
-            : { goalsFor: awayGoals, goalsAgainst: homeGoals }
+            ? { goalsFor: homeGoals, goalsAgainst: awayGoals, venue: "home", date: timestamp }
+            : { goalsFor: awayGoals, goalsAgainst: homeGoals, venue: "away", date: timestamp }
         });
         sources.add("OpenLigaDB");
       }
