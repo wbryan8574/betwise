@@ -21,6 +21,7 @@ type Slip = { picks: Pick[]; odds: number; probability: number; complete: boolea
 
 const PICKS_PER_SLIP = 15;
 const SLIP_COUNT = 3;
+const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
 const sportFilters = [
   { label: "All", value: "" }, { label: "Football", value: "soccer" },
   { label: "Basketball", value: "basketball" }, { label: "Tennis", value: "tennis" },
@@ -43,7 +44,12 @@ function buildSlips(events: Event[]): Slip[] {
     if (!event.fresh || !event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
     if (!event.home || !event.away) continue;
     for (const market of event.markets) {
+      // Only compare markets whose outcomes form a mutually exclusive result set.
+      // Alternative totals and double-chance selections overlap, so normalising them
+      // together would produce misleading implied probabilities.
+      if (!SUPPORTED_MARKETS.has(market.key)) continue;
       const outcomes = market.outcomes.filter(x => Number.isFinite(x.price) && x.price > 1);
+      if (outcomes.length < 2) continue;
       const impliedTotal = outcomes.reduce((sum, x) => sum + 1 / x.price, 0);
       if (!impliedTotal) continue;
       for (const outcome of outcomes) {
@@ -113,6 +119,12 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   }, [sport, refresh]);
 
   const events = useMemo(() => feed?.events || [], [feed]);
+  const eligibleFixtureCount = useMemo(() => events.filter(event =>
+    event.fresh &&
+    Boolean(event.commenceTime) &&
+    new Date(event.commenceTime as string).getTime() > Date.now() &&
+    event.markets.some(market => SUPPORTED_MARKETS.has(market.key) && market.outcomes.filter(outcome => Number.isFinite(outcome.price) && outcome.price > 1).length >= 2)
+  ).length, [events]);
   const slips = useMemo(() => buildSlips(events), [events]);
 
   return <section className="betika-section">
@@ -169,6 +181,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           <div className="eyebrow">BETWISE SLIP BUILDER</div>
           <h2>{view === "selections" ? "Your three selection slips" : "Generated selections"}</h2>
           <p className="betika-subtitle">Slip 1 · Slip 2 · Slip 3 | 15 selections each when verified data allows</p>
+          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. 45 distinct fixtures are required to fill all three slips without repeats.</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
