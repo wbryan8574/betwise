@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
         score: event.score ?? null,
         bookmaker: "Betika Kenya",
         updatedAt: updatedAt || null,
-        fresh,
+        fresh: markets.length > 0,
         markets
       }];
     });
