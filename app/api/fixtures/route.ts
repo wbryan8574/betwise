@@ -36,6 +36,10 @@ export async function GET(request: NextRequest) {
 
     const fixtures = (payload.response ?? []).map((item: any) => ({
       id: item.fixture?.id,
+      homeTeamId: item.teams?.home?.id,
+      awayTeamId: item.teams?.away?.id,
+      leagueId: item.league?.id,
+      season: item.league?.season,
       date: item.fixture?.date,
       status: item.fixture?.status?.short,
       elapsed: item.fixture?.status?.elapsed,
