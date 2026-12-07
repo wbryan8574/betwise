@@ -5,10 +5,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "package.json"
-      - "capacitor.config.ts"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
