@@ -193,7 +193,7 @@ export default function Home() {
             <button className="sport-more">More sports <ChevronDown size={14}/></button>
           </div>
 
-          <section className="hero-panel">
+          <BetikaBoard />\n\n          <section className="hero-panel">
             <div className="hero-content">
               <div className="hero-kicker"><Sparkles size={14}/> THE BETWISE EDGE</div>
               <h2>Less guesswork.<br/><em>More understanding.</em></h2>
