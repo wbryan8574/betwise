@@ -15,7 +15,7 @@ type RawEvent = {
   bookmakers?: RawBookmaker[];
 };
 
-function isFresh(value?: string) {
+function isFresh(value?: string | null) {
   if (!value) return false;
   const age = Date.now() - new Date(value).getTime();
   return Number.isFinite(age) && age >= -60_000 && age <= 5 * 60_000;
