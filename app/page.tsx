@@ -26,6 +26,8 @@ type Fixture = {
   season?: number;
 };
 
+type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
+
 type MatchAnalysis = {
   sampleSize: { home: number; away: number };
   expectedGoals: { home: number; away: number };
@@ -68,6 +70,11 @@ export default function Home() {
   const [analysisFixture, setAnalysisFixture] = useState<Fixture | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
+  const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
+
+  useEffect(() => {
+    try { const saved = window.localStorage.getItem("betwise-analysis-history"); if (saved) setAnalysisHistory(JSON.parse(saved)); } catch { /* Ignore invalid local history. */ }
+  }, []);
 
   async function analyzeFixture(fixture: Fixture) {
     if (!connected || !fixture.homeTeamId || !fixture.awayTeamId) {
@@ -88,6 +95,11 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Analysis could not be completed.");
       setAnalysis(data.analysis);
+      setAnalysisHistory(previous => {
+        const next = [{ fixture, analysis: data.analysis, generatedAt: data.generatedAt || new Date().toISOString() }, ...previous.filter(item => item.fixture.id !== fixture.id)].slice(0, 30);
+        try { window.localStorage.setItem("betwise-analysis-history", JSON.stringify(next)); } catch { /* History remains available for this session. */ }
+        return next;
+      });
     } catch (error) {
       setAnalysisError(error instanceof Error ? error.message : "Analysis could not be completed.");
     } finally {
@@ -182,65 +194,85 @@ export default function Home() {
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
-              <h1>See the game <span>clearly.</span></h1>
-              <p className="intro">A sharper view of the numbers behind every match.</p>
+              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
-            <button className="date-button"><CalendarDays size={16}/> Today <ChevronDown size={15}/></button>
+            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "API-Sports connected" : "Football preview mode"}</div>
           </div>
 
-          <div className="sport-tabs">
-            {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
-            <button className="sport-more">More sports <ChevronDown size={14}/></button>
-          </div>
-
-          <BetikaBoard />\n\n          <section className="hero-panel">
-            <div className="hero-content">
-              <div className="hero-kicker"><Sparkles size={14}/> THE BETWISE EDGE</div>
-              <h2>Less guesswork.<br/><em>More understanding.</em></h2>
-              <p>Explore match context, compare market probabilities and understand what drives each risk rating.</p>
-              <button className="hero-button" onClick={() => setActiveNav("Discover")}>Explore match insights <span>↗</span></button>
+          {activeNav === "Overview" && <>
+            <div className="sport-tabs">
+              {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
             </div>
-            <div className="hero-visual" aria-hidden="true">
-              <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-              <div className="hero-ball"><Activity size={44} strokeWidth={1.25}/></div>
-              <div className="float-chip chip-top"><span className="chip-dot"/> DATA-LED INSIGHTS</div>
-              <div className="float-chip chip-bottom"><Gauge size={15}/> Risk, explained</div>
-              <div className="visual-grid"/>
+            <div className="insight-grid">
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Preview"} available</h3><p>{connected ? "Football fixtures returned by the connected provider for the selected date." : "Connect API-Sports to replace sample fixtures with verified match data."}</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Provider connected" : "Preview only"}</h3><p>BetWise distinguishes provider data from preview content and does not invent missing results.</p></div>
             </div>
-            <div className="hero-index">01 <span>/ 03</span></div>
-          </section>
+            <section className="hero-panel">
+              <div className="hero-content">
+                <div className="hero-kicker"><Sparkles size={14}/> THE BETWISE EDGE</div>
+                <h2>Less guesswork.<br/><em>More understanding.</em></h2>
+                <p>Explore match context, compare available markets and understand what drives each risk rating.</p>
+                <button className="hero-button" onClick={() => setActiveNav("Match centre")}>Open match centre <span>↗</span></button>
+              </div>
+              <div className="hero-visual" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-ball"><Activity size={44} strokeWidth={1.25}/></div><div className="float-chip chip-top"><span className="chip-dot"/> DATA-LED INSIGHTS</div><div className="float-chip chip-bottom"><Gauge size={15}/> Risk, explained</div><div className="visual-grid"/></div>
+              <div className="hero-index">01 <span>/ 03</span></div>
+            </section>
+            <div className="section-heading"><div><div className="eyebrow">RECENT ACTIVITY</div><h2>Latest analyses</h2></div><button className="text-button" onClick={() => setActiveNav("My analysis")}>View analysis history <span>→</span></button></div>
+            {analysisHistory.length ? <div className="fixture-list">{analysisHistory.slice(0, 3).map(item => <article className="fixture-card" key={item.fixture.id}><div className="fixture-league"><span>{item.fixture.league}</span><span className="league-country">{item.analysis.confidence} evidence</span></div><div className="teams"><div className="team"><strong>{item.fixture.home}</strong></div><div className="match-time">VS</div><div className="team team-away"><strong>{item.fixture.away}</strong></div></div><div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>Home {Math.round(item.analysis.probabilities.homeWin * 100)}% · Draw {Math.round(item.analysis.probabilities.draw * 100)}% · Away {Math.round(item.analysis.probabilities.awayWin * 100)}%</strong><small>{new Date(item.generatedAt).toLocaleString("en-KE")}</small></div></div></article>)}</div> : <div className="betika-empty"><strong>No analyses yet</strong><p>Open Match centre and select Analyse on a fixture to create your first analysis.</p><button className="hero-button" onClick={() => setActiveNav("Match centre")}>Browse fixtures</button></div>}
+          </>}
 
-          <div className="section-heading">
-            <div><div className="eyebrow">MATCH CENTRE</div><h2>Today's fixtures <span className="live-pill"><i/> {connected ? "PROVIDER FEED" : "PREVIEW DATA"}</span></h2></div>
-            <button className="text-button" onClick={() => setActiveNav("Match centre")}>View match centre <span>→</span></button>
-          </div>
-
-          <div className="fixture-toolbar">
-            <div className="market-select"><span>MARKET</span><select value={market} onChange={e => setMarket(e.target.value)}>{markets.map(m => <option key={m}>{m}</option>)}</select><ChevronDown size={14}/></div>
-            <div className="search-box"><Search size={16}/><input placeholder="Search teams or leagues" value={search} onChange={e => setSearch(e.target.value)}/></div>
-          </div>
-
-          <div className="fixture-list">
-            {loading ? <div className="empty-state"><div className="loader"/><p>Loading match data…</p></div> :
-              visibleFixtures.length ? visibleFixtures.map((fixture, index) => <article className="fixture-card" key={fixture.id}>
+          {activeNav === "Match centre" && <>
+            <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
+            <BetikaBoard />
+            <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Today's fixtures <span className="live-pill">{connected ? "PROVIDER FEED" : "PREVIEW DATA"}</span></h2></div></div>
+            <div className="fixture-toolbar">
+              <div className="market-select"><span>MARKET</span><select value={market} onChange={e => setMarket(e.target.value)}>{markets.map(m => <option key={m}>{m}</option>)}</select><ChevronDown size={14}/></div>
+              <div className="search-box"><Search size={16}/><input placeholder="Search teams or leagues" value={search} onChange={e => setSearch(e.target.value)}/></div>
+            </div>
+            <div className="fixture-list">
+              {loading ? <div className="empty-state"><div className="loader"/><p>Loading match data…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
                 <div className="fixture-league"><span className="league-symbol">{fixture.country.slice(0, 1)}</span><span>{fixture.league}</span><span className="league-country">{fixture.country}</span></div>
-                <div className="teams">
-                  <div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div>
-                  <div className="match-time">{fixture.status === "NS" ? localTime(fixture.date) : fixture.status === "LIVE" || fixture.status === "1H" || fixture.status === "2H" ? <><i className="live-dot"/>{fixture.elapsed ?? ""}&apos;</> : `${fixture.homeGoals ?? 0} : ${fixture.awayGoals ?? 0}`}<small>{fixture.status === "NS" ? "KICK-OFF" : fixture.status}</small></div>
-                  <div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div>
-                </div>
-                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{connected ? "Analysis available" : "Analysis preview"}</strong><small>{connected ? "Review team form and match data" : "Connect data to calculate probabilities"}</small></div></div>
+                <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{fixture.status === "NS" ? localTime(fixture.date) : fixture.status === "LIVE" || fixture.status === "1H" || fixture.status === "2H" ? <><i className="live-dot"/>{fixture.elapsed ?? ""}&apos;</> : `${fixture.homeGoals ?? 0} : ${fixture.awayGoals ?? 0}`}<small>{fixture.status === "NS" ? "KICK-OFF" : fixture.status}</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
+                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{connected ? "Analysis available" : "Analysis preview"}</strong><small>{connected ? "Review recent team form and match data" : "Connect API-Sports to calculate estimates"}</small></div></div>
                 <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse <span>↗</span></button>
               </article>) : <div className="empty-state"><Search size={22}/><p>No fixtures match this search.</p></div>}
-          </div>
-          <p className="feed-note"><span className="status-dot"/>{message}</p>
+            </div>
+            <p className="feed-note"><span className="status-dot"/>{message}</p>
+          </>}
 
-          <div className="section-heading lower-heading"><div><div className="eyebrow">INTELLIGENCE LAYERS</div><h2>Read beyond the odds.</h2></div></div>
-          <div className="insight-grid">
-            <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Gauge size={19}/></div><span>01 / PROBABILITY</span></div><h3>Understand the likelihood</h3><p>See estimated outcomes with clear confidence ranges and the factors behind them.</p><div className="mini-bars"><i/><i/><i/><i/><i/></div></div>
-            <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>02 / RISK CONTEXT</span></div><h3>Know what can change</h3><p>Spot uncertainty from form, line-ups, injuries, sample size and match conditions.</p><div className="risk-scale"><span>LOWER</span><i/><i/><i/><i/><i/><span>HIGHER</span></div></div>
-            <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><Clock3 size={19}/></div><span>03 / PERFORMANCE</span></div><h3>Learn from the past</h3><p>Review historical outcomes and track how model estimates perform over time.</p><div className="history-line"><span/><span/><span/><span/><span/><span/><span/></div></div>
-          </div>
+          {activeNav === "Discover" && <>
+            <div className="section-heading"><div><div className="eyebrow">LEARNING CENTRE</div><h2>How to read a match</h2></div></div>
+            <div className="insight-grid">
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Gauge size={19}/></div><span>01 / PROBABILITY</span></div><h3>Understand likelihood</h3><p>Probability estimates describe how often an outcome might occur under a model. They are not promises about a single match.</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>02 / RISK CONTEXT</span></div><h3>Check what can change</h3><p>Line-ups, injuries, schedule congestion, weather and small samples can make a forecast less reliable.</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><Clock3 size={19}/></div><span>03 / DATA FRESHNESS</span></div><h3>Check the timestamp</h3><p>Old or missing data should reduce confidence. Always verify fixtures and market availability with the bookmaker.</p></div>
+            </div>
+            <div className="section-heading lower-heading"><div><div className="eyebrow">MARKET GUIDE</div><h2>Common football markets</h2></div></div>
+            <div className="fixture-list">
+              {[
+                ["Double chance","Covers two of the three standard match results: home or draw (1X), away or draw (X2), or either team to win (12)."],
+                ["Goals over / under","Predicts whether the total goals in a match will be above or below a stated line, such as 1.5 or 2.5."],
+                ["Both teams to score","A Yes selection requires both teams to score at least one goal. A No selection means at least one team scores zero."],
+                ["Match winner","Selects the home win, draw or away win in regular time, subject to the bookmaker's market rules."],
+                ["Half-time / full-time","Predicts the result at half-time and at the end of regular time. The exact combination must be correct."]
+              ].map(([title, description]) => <article className="fixture-card" key={title}><div className="fixture-league"><strong>{title}</strong></div><p>{description}</p></article>)}
+            </div>
+            <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model uses recent completed team results and a Poisson goals framework. It does not yet include confirmed line-ups, injuries, measured expected-goals data or every bookmaker market. Other sports need their own verified data and sport-specific models before analysis is enabled.</p></div>
+          </>}
+
+          {activeNav === "My analysis" && <>
+            <div className="section-heading"><div><div className="eyebrow">PERSONAL WORKSPACE</div><h2>Analysis history</h2><p className="betika-subtitle">Saved in this browser only. Up to 30 recent analyses are retained.</p></div></div>
+            {analysisHistory.length ? <div className="fixture-list">{analysisHistory.map(item => <article className="fixture-card" key={item.fixture.id}>
+              <div className="fixture-league"><span>{item.fixture.league} · {item.fixture.country}</span><span className="league-country">{item.analysis.confidence} evidence</span></div>
+              <div className="teams"><div className="team"><strong>{item.fixture.home}</strong></div><div className="match-time">VS</div><div className="team team-away"><strong>{item.fixture.away}</strong></div></div>
+              <div className="analysis-prob-grid">{[["Home win",item.analysis.probabilities.homeWin],["Draw",item.analysis.probabilities.draw],["Away win",item.analysis.probabilities.awayWin],["Over 1.5",item.analysis.probabilities.over15],["Over 2.5",item.analysis.probabilities.over25],["Both score",item.analysis.probabilities.btts]].map(([label,value])=><div className="analysis-prob" key={String(label)}><span>{String(label)}</span><strong>{(Number(value)*100).toFixed(1)}%</strong><i style={{width: String(Math.max(0,Math.min(100,Number(value)*100)))+"%"}}/></div>)}</div>
+              <div className="fixture-insight"><div className="insight-icon"><Clock3 size={16}/></div><div><strong>{item.analysis.sampleSize.home} home-team matches · {item.analysis.sampleSize.away} away-team matches</strong><small>Analysed {new Date(item.generatedAt).toLocaleString("en-KE")}</small></div></div>
+              <div className="analysis-caveat"><strong>Model limitations</strong><ul>{item.analysis.limitations.map(reason=><li key={reason}>{reason}</li>)}</ul></div>
+            </article>)}</div> : <div className="betika-empty"><strong>Your analysis history is empty</strong><p>Go to Match centre, choose a football fixture and press Analyse. Completed analyses will appear here.</p><button className="hero-button" onClick={() => setActiveNav("Match centre")}>Go to match centre</button></div>}
+            {analysisHistory.length > 0 && <button className="text-button" onClick={() => { setAnalysisHistory([]); window.localStorage.removeItem("betwise-analysis-history"); }}>Clear analysis history</button>}
+          </>}
 
           <footer><span>BETWISE AI <b>·</b> BUILT FOR CLARITY</span><span>Probabilities are estimates, not promises. Bet responsibly.</span></footer>
         </div>
