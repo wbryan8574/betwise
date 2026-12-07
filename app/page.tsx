@@ -29,6 +29,13 @@ type Fixture = {
 
 type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
 
+type SourceEvidence = {
+  fetchedRecords: Record<string, number>;
+  usableUniqueMatches: number;
+  corroboratedRecords: number;
+  conflictingRecords: number;
+  latestMatchDate: string | null;
+};
 type MatchAnalysis = {
   sampleSize: { home: number; away: number };
   expectedGoals: { home: number; away: number };
@@ -36,6 +43,7 @@ type MatchAnalysis = {
   confidence: string;
   limitations: string[];
   sources?: string[];
+  sourceEvidence?: { home: SourceEvidence; away: SourceEvidence };
 };
 
 const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
@@ -262,6 +270,16 @@ export default function Home() {
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>02 / RISK CONTEXT</span></div><h3>Check what can change</h3><p>Line-ups, injuries, schedule congestion, weather and small samples can make a forecast less reliable.</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><Clock3 size={19}/></div><span>03 / DATA FRESHNESS</span></div><h3>Check the timestamp</h3><p>Old or missing data should reduce confidence. Always verify fixtures and market availability with the bookmaker.</p></div>
             </div>
+            <div className="section-heading lower-heading"><div><div className="eyebrow">RESEARCH SOURCES</div><h2>Evidence, not just predictions</h2><p className="betika-subtitle">BetWise separates independent datasets, bookmaker prices and contextual information. A source is only used where its coverage is relevant.</p></div></div>
+            <div className="fixture-list">
+              {[
+                ["WorldCup26 Football API","Primary public fixture and completed-score feed. Coverage depends on its current competition catalogue.","https://worldcup26.ir/football-api","Fixture and results data"],
+                ["OpenFootball","Independent, community-maintained football results used as a historical cross-check. Not a live odds or confirmed lineup feed.","https://github.com/openfootball/football.json","Historical results"],
+                ["OpenLigaDB","Additional German Bundesliga fixture and result records. Used only for relevant German competition analysis.","https://www.openligadb.de/","Bundesliga results"],
+                ["OddsRelay · Betika Kenya","Separate bookmaker-market feed for available Betika Kenya prices. Prices can change and are not official Betika API data.","https://oddsrelay.com/","Bookmaker markets"]
+              ].map(([name,description,url,role]) => <article className="fixture-card" key={name}><div className="fixture-league"><strong>{name}</strong><span className="league-country">{role}</span></div><p>{description}</p><a className="text-button" href={url} target="_blank" rel="noreferrer">Open source ↗</a></article>)}
+            </div>
+            <div className="analysis-caveat"><strong>How evidence is weighed</strong><p>Independent feeds are cross-checked, duplicate records are not counted twice, and conflicting scores are excluded from the model sample. The analysis reports source counts, corroborated records, conflicts and the date of the latest usable result. Missing information is shown as a gap, not filled with a guess.</p></div>
             <div className="section-heading lower-heading"><div><div className="eyebrow">MARKET GUIDE</div><h2>Common football markets</h2></div></div>
             <div className="fixture-list">
               {[
@@ -299,6 +317,9 @@ export default function Home() {
           {analysisLoading ? <div className="analysis-loading"><div className="loader"/><p>Retrieving recent team results and calculating estimates…</p></div> : analysisError ? <p className="analysis-error">{analysisError}</p> : analysis ? <>
             <div className="analysis-meta"><span>Evidence level: <strong>{analysis.confidence}</strong></span><span>Recent matches: <strong>{analysis.sampleSize.home} home-team / {analysis.sampleSize.away} away-team</strong></span><span>Sources: <strong>{analysis.sources?.join(", ") || "Not reported"}</strong></span></div>
             <div className="analysis-xg"><div><small>HOME EXPECTED GOALS</small><strong>{analysis.expectedGoals.home.toFixed(2)}</strong></div><div><small>AWAY EXPECTED GOALS</small><strong>{analysis.expectedGoals.away.toFixed(2)}</strong></div></div>
+            {analysis.sourceEvidence && <div className="analysis-caveat"><strong>Source cross-check report</strong>
+              {[["Home team",analysis.sourceEvidence.home],["Away team",analysis.sourceEvidence.away]].map(([label,evidence]) => <div key={String(label)} className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{String(label)} · {evidence.usableUniqueMatches} unique usable matches</strong><small>{Object.entries(evidence.fetchedRecords).map(([source,count]) => source + ": " + count + " records").join(" · ") || "No source records"} · {evidence.corroboratedRecords} cross-source confirmations · {evidence.conflictingRecords} conflicts excluded</small><small>Latest usable result: {evidence.latestMatchDate ? new Date(evidence.latestMatchDate).toLocaleDateString("en-KE") : "Not available"}</small></div></div>)}
+            </div>}
             <div className="analysis-prob-grid">
               {[[ "Home win", analysis.probabilities.homeWin ], [ "Draw", analysis.probabilities.draw ], [ "Away win", analysis.probabilities.awayWin ], [ "1X · Home or draw", analysis.probabilities.homeOrDraw ], [ "X2 · Away or draw", analysis.probabilities.awayOrDraw ], [ "Over 1.5 goals", analysis.probabilities.over15 ], [ "Over 2.5 goals", analysis.probabilities.over25 ], [ "Both teams score", analysis.probabilities.btts ]].map(([label, value]) => <div className="analysis-prob" key={String(label)}><span>{String(label)}</span><strong>{(Number(value) * 100).toFixed(1)}%</strong><i style={{ width: String(Math.max(0, Math.min(100, Number(value) * 100))) + "%" }}/></div>)}
             </div>
