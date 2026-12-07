@@ -20,7 +20,7 @@ type Pick = {
 type Slip = { picks: Pick[]; odds: number; probability: number; complete: boolean };
 
 const SLIP_COUNT = 3;
-const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "double_chance", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
+const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
 const LEAGUE_SLUGS: Record<string, string> = { soccer_epl: "eng.1", soccer_germany_bundesliga: "ger.1", soccer_spain_la_liga: "esp.1", soccer_italy_serie_a: "ita.1", soccer_france_ligue_one: "fra.1" };
 const sportFilters = [
   { label: "All", value: "" }, { label: "Football", value: "soccer" },
