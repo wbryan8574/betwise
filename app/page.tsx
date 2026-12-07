@@ -156,6 +156,7 @@ export default function Home() {
           {[
             { name: "Overview", icon: LayoutDashboard },
             { name: "Match centre", icon: Trophy },
+            { name: "Selections 1, 2, 3", icon: Check },
             { name: "Discover", icon: Compass },
             { name: "My analysis", icon: Activity }
           ].map(item => {
@@ -195,8 +196,8 @@ export default function Home() {
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
-              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selections 1, 2, 3" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selections 1, 2, 3" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "API-Sports connected" : "Football preview mode"}</div>
           </div>
@@ -226,7 +227,6 @@ export default function Home() {
 
           {activeNav === "Match centre" && <>
             <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
-            <BetikaBoard />
             <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Today's fixtures <span className="live-pill">{connected ? "PROVIDER FEED" : "PREVIEW DATA"}</span></h2></div></div>
             <div className="fixture-toolbar">
               <div className="market-select"><span>MARKET</span><select value={market} onChange={e => setMarket(e.target.value)}>{markets.map(m => <option key={m}>{m}</option>)}</select><ChevronDown size={14}/></div>
@@ -241,6 +241,17 @@ export default function Home() {
               </article>) : <div className="empty-state"><Search size={22}/><p>No fixtures match this search.</p></div>}
             </div>
             <p className="feed-note"><span className="status-dot"/>{message}</p>
+          </>}
+
+          {activeNav === "Selections 1, 2, 3" && <>
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">BETWISE SELECTIONS</div>
+                <h2>Three separate slips</h2>
+                <p className="betika-subtitle">Each slip contains up to 15 selections. No odds are displayed. Incomplete slips are clearly marked PASS rather than padded with unverified picks.</p>
+              </div>
+            </div>
+            <BetikaBoard view="selections" />
           </>}
 
           {activeNav === "Discover" && <>
