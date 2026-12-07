@@ -67,16 +67,18 @@ function buildSlips(events: Event[]): Slip[] {
   candidates.sort((a, b) => b.probability - a.probability || a.odds - b.odds);
   const remaining = [...candidates];
   const slips: Slip[] = [];
+  const usedAcrossSlips = new Set<string>();
   for (let index = 0; index < SLIP_COUNT; index++) {
     const picks: Pick[] = [];
     const usedEvents = new Set<string>();
     let combinedOdds = 1;
     while (combinedOdds < TARGET_MIN) {
-      const nextIndex = remaining.findIndex(p => !usedEvents.has(p.eventId) && combinedOdds * p.odds <= TARGET_MAX);
+      const nextIndex = remaining.findIndex(p => !usedEvents.has(p.eventId) && !usedAcrossSlips.has(p.eventId) && combinedOdds * p.odds <= TARGET_MAX);
       if (nextIndex < 0) break;
       const [pick] = remaining.splice(nextIndex, 1);
       picks.push(pick);
       usedEvents.add(pick.eventId);
+      usedAcrossSlips.add(pick.eventId);
       combinedOdds *= pick.odds;
     }
     slips.push({
