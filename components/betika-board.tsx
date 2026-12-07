@@ -19,8 +19,7 @@ type Pick = {
 };
 type Slip = { picks: Pick[]; odds: number; probability: number; complete: boolean };
 
-const TARGET_MIN = 10;
-const TARGET_MAX = 15;
+const PICKS_PER_SLIP = 15;
 const SLIP_COUNT = 3;
 const sportFilters = [
   { label: "All", value: "" }, { label: "Football", value: "soccer" },
@@ -72,8 +71,8 @@ function buildSlips(events: Event[]): Slip[] {
     const picks: Pick[] = [];
     const usedEvents = new Set<string>();
     let combinedOdds = 1;
-    while (combinedOdds < TARGET_MIN) {
-      const nextIndex = remaining.findIndex(p => !usedEvents.has(p.eventId) && !usedAcrossSlips.has(p.eventId) && combinedOdds * p.odds <= TARGET_MAX);
+    while (picks.length < PICKS_PER_SLIP) {
+      const nextIndex = remaining.findIndex(p => !usedEvents.has(p.eventId) && !usedAcrossSlips.has(p.eventId));
       if (nextIndex < 0) break;
       const [pick] = remaining.splice(nextIndex, 1);
       picks.push(pick);
@@ -85,7 +84,7 @@ function buildSlips(events: Event[]): Slip[] {
       picks,
       odds: combinedOdds,
       probability: picks.reduce((value, pick) => value * pick.probability, 1),
-      complete: combinedOdds >= TARGET_MIN && combinedOdds <= TARGET_MAX
+      complete: picks.length === PICKS_PER_SLIP
     });
   }
   return slips;
@@ -167,7 +166,7 @@ export default function BetikaBoard() {
         <div>
           <div className="eyebrow">BETWISE SLIP BUILDER</div>
           <h2>Three odds-target slips</h2>
-          <p className="betika-subtitle">Target combined odds: 10.00–15.00 · Flexible selection count · Upcoming fixtures only</p>
+          <p className="betika-subtitle">15 selections per slip · Combined odds can exceed any target · Upcoming fixtures only</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
@@ -176,7 +175,7 @@ export default function BetikaBoard() {
       </div> : <div className="slip-grid">
         {slips.map((slip, index) => <article className="slip-card" key={index}>
           <div className="slip-card-head">
-            <div><span className="betika-sport">SLIP {index + 1}</span><h3>{slip.complete ? "Target reached" : "Insufficient verified selections"}</h3></div>
+            <div><span className="betika-sport">SLIP {index + 1}</span><h3>{slip.complete ? "15 selections assembled" : "Insufficient verified selections"}</h3></div>
             <strong className="slip-total">{slip.odds.toFixed(2)}x</strong>
           </div>
           {slip.picks.length ? <div className="slip-picks">
@@ -191,7 +190,7 @@ export default function BetikaBoard() {
             <span>Indicative combined probability: {(slip.probability * 100).toFixed(2)}%</span>
           </div>
           <div className={slip.complete ? "slip-status complete" : "slip-status incomplete"}>
-            {slip.complete ? "Within target odds range" : "PASS · Do not force this slip"}
+            {slip.complete ? "15-selection slip ready for review" : "PASS · Fewer than 15 verified selections"}
           </div>
         </article>)}
       </div>}
