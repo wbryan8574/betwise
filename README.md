@@ -2,13 +2,19 @@
 
 BetWise AI is a sports intelligence dashboard focused on transparent match analysis, probability estimates, historical context, and responsible decision-making.
 
-## Current foundation
+## Football data sources
 
-- Responsive Next.js dashboard with sport and market navigation
-- Football fixtures API route for API-Sports
-- Provider-key isolation on the server (never expose the API key to the browser)
-- Preview mode when the provider key is not configured
-- Responsible-play information and uncertainty-first product language
+BetWise uses independent public sources instead of requiring an API-Sports key for football fixtures and recent-goals analysis.
+
+| Source | Use | Coverage / limitation |
+|---|---|---|
+| [WorldCup26 Football API](https://worldcup26.ir/football-api) | Main public football fixtures, scores and competition catalogue | Only competitions exposed by its current catalogue; source freshness depends on its update process |
+| [OpenLigaDB](https://www.openligadb.de/) | Additional Bundesliga fixtures and completed results | German Bundesliga feed; other competitions are not assumed |
+| [OpenFootball](https://github.com/openfootball/football.json) | Secondary completed-result cross-check for selected major European leagues | Volunteer-maintained JSON files; not a guaranteed live-score feed |
+
+The app merges duplicate fixture rows, records source provenance, flags conflicting final scores, and avoids counting the same date-and-score record twice in match-history samples. A source being reachable does not mean every league or match is covered.
+
+The Football Charts public API is not integrated because its published no-key/free access is limited to trying or personal projects, and its terms state that apps and sites used by others require a commercial plan.
 
 ## Run locally
 
@@ -21,25 +27,25 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-Create `.env.local`:
+Football fixtures and recent-goals analysis do not require `APISPORTS_KEY`.
 
-```bash
-APISPORTS_KEY=your_api_sports_key
-```
-
-Add the same key in Vercel Project Settings → Environment Variables for Production, Preview, and Development. Keep it server-only. Do not prefix it with `NEXT_PUBLIC_`.
-
-The football fixtures endpoint uses API-Sports v3:
-`GET https://v3.football.api-sports.io/fixtures?date=YYYY-MM-DD`.
+The Betika odds board remains a separate integration and may require its own server-side OddsRelay credential. Keep all provider credentials server-only. Never expose secrets with a `NEXT_PUBLIC_` prefix or commit them to Git.
 
 ## Data integrity
 
-The dashboard explicitly labels preview data until a provider is connected. It must not present placeholder fixtures, fabricated statistics, or sample probabilities as live data. Probability estimates and risk labels will only be shown when supported by sourced data and a documented model.
+- No hard-coded preview fixtures are used as live events.
+- Every fixture should carry source provenance where available.
+- Source conflicts must be flagged rather than silently overwritten.
+- Only completed matches with explicit final scores are used in recent-goals samples.
+- Duplicate records from overlapping sources are counted once.
+- If fewer than three completed matches per team are found, analysis is disabled.
+- Source availability, coverage and update frequency can change. Check the source and timestamp before relying on a fixture.
+- Odds and bookmaker markets are not supplied by these football data sources.
 
 ## Roadmap
 
-1. Connect API-Sports and verify live fixture responses.
-2. Add fixture detail pages, form and head-to-head context.
+1. Add independent source health checks and freshness monitoring.
+2. Expand league-specific adapters only where public coverage and reuse terms are clear.
 3. Add documented probability and risk models for the requested football markets.
 4. Add historical model-performance tracking and data freshness indicators.
 5. Extend data adapters sport by sport.
