@@ -4,8 +4,18 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const apiKey = process.env.APISPORTS_KEY;
-  const date = request.nextUrl.searchParams.get("date") || new Date().toISOString().slice(0, 10);
   const timezone = request.nextUrl.searchParams.get("timezone") || "Africa/Nairobi";
+  const requestedDate = request.nextUrl.searchParams.get("date");
+  const localDateParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date());
+  const localDate = localDateParts.find(part => part.type === "year")?.value + "-" +
+    localDateParts.find(part => part.type === "month")?.value + "-" +
+    localDateParts.find(part => part.type === "day")?.value;
+  const date = requestedDate || localDate;
+  if (date.length !== 10 || date[4] !== "-" || date[7] !== "-") {
+    return NextResponse.json({ configured: false, message: "Date must use YYYY-MM-DD format.", fixtures: [] }, { status: 400 });
+  }
 
   if (!apiKey) {
     return NextResponse.json({
@@ -20,7 +30,8 @@ export async function GET(request: NextRequest) {
       `https://v3.football.api-sports.io/fixtures?date=${encodeURIComponent(date)}&timezone=${encodeURIComponent(timezone)}`,
       {
         headers: { "x-apisports-key": apiKey },
-        next: { revalidate: 120 }
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000)
       }
     );
 
