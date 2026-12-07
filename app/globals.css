@@ -34,3 +34,5 @@
 .slip-caveat { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 4px; color: var(--muted, #9aa9a1); font-size: 11px; line-height: 1.6; }
 .slip-caveat svg { flex: 0 0 auto; margin-top: 2px; }
 @media (max-width: 900px) { .slip-grid { grid-template-columns: 1fr; } }
+
+.fixture-actions{display:flex;align-items:center;gap:8px}.fixture-actions .analyse-button:disabled{opacity:.55;cursor:wait}@media(max-width:600px){.fixture-toolbar{align-items:flex-start;flex-direction:column}.fixture-actions{width:100%}.fixture-actions .search-box{flex:1}.fixture-actions .search-box input{width:100%;min-width:0}}
