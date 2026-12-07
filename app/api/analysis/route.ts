@@ -12,7 +12,7 @@ function compactDate(date: Date) {
   return date.toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-type DatedSample = { date: number; sample: TeamGoalSample };
+type DatedSample = { date: number; sample: TeamGoalSample; source: string };
 
 async function recentTeamResults(leagueSlug: string, requestedTeam: string): Promise<{ samples: TeamGoalSample[]; sources: string[] }> {
   const today = new Date();
@@ -49,6 +49,7 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
         if (!Number.isFinite(timestamp)) continue;
         samples.push({
           date: timestamp,
+          source: "WorldCup26",
           sample: homeMatch
             ? { goalsFor: homeGoals, goalsAgainst: awayGoals, venue: "home", date: timestamp }
             : { goalsFor: awayGoals, goalsAgainst: homeGoals, venue: "away", date: timestamp }
@@ -68,6 +69,7 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
       for (const item of secondary) {
         samples.push({
           date: item.date,
+          source: "OpenFootball",
           sample: { goalsFor: item.goalsFor, goalsAgainst: item.goalsAgainst, venue: item.venue || "unknown", date: item.date }
         });
       }
@@ -97,6 +99,7 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
         if (!Number.isFinite(timestamp) || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) continue;
         samples.push({
           date: timestamp,
+          source: "OpenLigaDB",
           sample: isHome
             ? { goalsFor: homeGoals, goalsAgainst: awayGoals, venue: "home", date: timestamp }
             : { goalsFor: awayGoals, goalsAgainst: homeGoals, venue: "away", date: timestamp }
@@ -110,21 +113,40 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
 
   // One team cannot play two league matches on the same date. If sources
   // disagree on that date's score, exclude the record instead of double-counting it.
+  const sourceCounts = new Map<string, number>();
+  for (const item of samples) sourceCounts.set(item.source, (sourceCounts.get(item.source) || 0) + 1);
   const byDate = new Map<string, DatedSample | null>();
+  let conflictingRecords = 0;
+  let corroboratedRecords = 0;
   for (const item of samples) {
     const key = new Date(item.date).toISOString().slice(0, 10);
     const existing = byDate.get(key);
     if (existing === undefined) byDate.set(key, item);
     else if (existing === null) continue;
     else if (existing.sample.goalsFor !== item.sample.goalsFor ||
-             existing.sample.goalsAgainst !== item.sample.goalsAgainst) byDate.set(key, null);
+             existing.sample.goalsAgainst !== item.sample.goalsAgainst) {
+      byDate.set(key, null);
+      conflictingRecords++;
+    } else if (existing.source !== item.source) {
+      corroboratedRecords++;
+    }
   }
   const recent = Array.from(byDate.values())
     .filter((item): item is DatedSample => item !== null)
     .sort((a, b) => b.date - a.date)
     .slice(0, 10)
     .map(item => item.sample);
-  return { samples: recent, sources: Array.from(sources) };
+  return {
+    samples: recent,
+    sources: Array.from(sources),
+    sourceEvidence: {
+      fetchedRecords: Object.fromEntries(sourceCounts),
+      usableUniqueMatches: recent.length,
+      corroboratedRecords,
+      conflictingRecords,
+      latestMatchDate: recent.length ? new Date(Math.max(...recent.map(item => item.date || 0))).toISOString() : null
+    }
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -149,7 +171,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       message: "Insufficient verified history across the available public sources. Completed matches found: " +
         homeTeam + " (" + home.length + "), " + awayTeam + " (" + away.length + "). At least three per team are required.",
-      sourcesChecked: ["WorldCup26", "OpenFootball", ...( /^(ger|de|germany|bundes)/i.test(leagueSlug) ? ["OpenLigaDB"] : [])]
+      sourcesChecked: ["WorldCup26", "OpenFootball", ...(/^(ger|de|germany|bundes)/i.test(leagueSlug) ? ["OpenLigaDB"] : [])],
+      sourceEvidence: { home: homeResult.sourceEvidence, away: awayResult.sourceEvidence }
     }, { status: 422 });
   }
 
@@ -157,6 +180,7 @@ export async function GET(request: NextRequest) {
     analysis: analyseRecentGoals(home, away),
     generatedAt: new Date().toISOString(),
     sources: Array.from(new Set([...homeResult.sources, ...awayResult.sources])),
+    sourceEvidence: { home: homeResult.sourceEvidence, away: awayResult.sourceEvidence },
     sourcePolicy: "Independent completed-result feeds are merged; duplicate date-and-score records are counted once.",
     competition: leagueSlug,
     teams: { home: homeTeam, away: awayTeam }
