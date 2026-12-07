@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const start = new Date(requestedDate + "T00:00:00+03:00");
+    const start = new Date(requestedDate + "T00:00:00Z");
     const end = new Date(start);
     end.setDate(end.getDate() + 7);
     const from = compactDate(start);
