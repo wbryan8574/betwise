@@ -20,6 +20,18 @@ type Fixture = {
   awayLogo?: string;
   homeGoals: number | null;
   awayGoals: number | null;
+  homeTeamId?: number;
+  awayTeamId?: number;
+  leagueId?: number;
+  season?: number;
+};
+
+type MatchAnalysis = {
+  sampleSize: { home: number; away: number };
+  expectedGoals: { home: number; away: number };
+  probabilities: { homeWin: number; draw: number; awayWin: number; homeOrDraw: number; awayOrDraw: number; over15: number; over25: number; btts: number };
+  confidence: string;
+  limitations: string[];
 };
 
 const demoFixtures: Fixture[] = [
@@ -52,6 +64,36 @@ export default function Home() {
   const [activeNav, setActiveNav] = useState("Overview");
   const [showResponsible, setShowResponsible] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [analysis, setAnalysis] = useState<MatchAnalysis | null>(null);
+  const [analysisFixture, setAnalysisFixture] = useState<Fixture | null>(null);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisError, setAnalysisError] = useState("");
+
+  async function analyzeFixture(fixture: Fixture) {
+    if (!connected || !fixture.homeTeamId || !fixture.awayTeamId) {
+      setAnalysisError("Live historical match data is required. This preview fixture cannot be analysed.");
+      setAnalysis(null);
+      setAnalysisFixture(fixture);
+      return;
+    }
+    setAnalysisFixture(fixture);
+    setAnalysis(null);
+    setAnalysisError("");
+    setAnalysisLoading(true);
+    try {
+      const params = new URLSearchParams({ homeTeamId: String(fixture.homeTeamId), awayTeamId: String(fixture.awayTeamId) });
+      if (fixture.leagueId) params.set("leagueId", String(fixture.leagueId));
+      if (fixture.season) params.set("season", String(fixture.season));
+      const response = await fetch("/api/analysis?" + params.toString());
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Analysis could not be completed.");
+      setAnalysis(data.analysis);
+    } catch (error) {
+      setAnalysisError(error instanceof Error ? error.message : "Analysis could not be completed.");
+    } finally {
+      setAnalysisLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (sport !== "Football") {
@@ -139,7 +181,7 @@ export default function Home() {
         <div className="content">
           <div className="welcome-row">
             <div>
-              <div className="eyebrow"><span className="eyebrow-line"/> MONDAY, 7 DECEMBER 2026</div>
+              <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
               <h1>See the game <span>clearly.</span></h1>
               <p className="intro">A sharper view of the numbers behind every match.</p>
             </div>
@@ -169,7 +211,7 @@ export default function Home() {
           </section>
 
           <div className="section-heading">
-            <div><div className="eyebrow">MATCH CENTRE</div><h2>Today's fixtures <span className="live-pill"><i/> LIVE DATA</span></h2></div>
+            <div><div className="eyebrow">MATCH CENTRE</div><h2>Today's fixtures <span className="live-pill"><i/> {connected ? "PROVIDER FEED" : "PREVIEW DATA"}</span></h2></div>
             <button className="text-button" onClick={() => setActiveNav("Match centre")}>View match centre <span>→</span></button>
           </div>
 
@@ -188,7 +230,7 @@ export default function Home() {
                   <div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div>
                 </div>
                 <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{connected ? "Analysis available" : "Analysis preview"}</strong><small>{connected ? "Review team form and match data" : "Connect data to calculate probabilities"}</small></div></div>
-                <button className="analyse-button" onClick={() => setActiveNav("Match centre")}>Analyse <span>↗</span></button>
+                <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse <span>↗</span></button>
               </article>) : <div className="empty-state"><Search size={22}/><p>No fixtures match this search.</p></div>}
           </div>
           <p className="feed-note"><span className="status-dot"/>{message}</p>
@@ -203,6 +245,23 @@ export default function Home() {
           <footer><span>BETWISE AI <b>·</b> BUILT FOR CLARITY</span><span>Probabilities are estimates, not promises. Bet responsibly.</span></footer>
         </div>
       </section>
+
+      {analysisFixture && <div className="modal-backdrop" role="presentation" onClick={() => { if (!analysisLoading) { setAnalysisFixture(null); setAnalysis(null); setAnalysisError(""); } }}>
+        <div className="responsible-modal analysis-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-title" onClick={e => e.stopPropagation()}>
+          <button className="modal-close icon-button" onClick={() => { setAnalysisFixture(null); setAnalysis(null); setAnalysisError(""); }} aria-label="Close"><X size={18}/></button>
+          <div className="eyebrow">MATCH ANALYSIS · RECENT GOALS MODEL</div>
+          <h2 id="analysis-title">{analysisFixture.home} vs {analysisFixture.away}</h2>
+          {analysisLoading ? <div className="analysis-loading"><div className="loader"/><p>Retrieving recent team results and calculating estimates…</p></div> : analysisError ? <p className="analysis-error">{analysisError}</p> : analysis ? <>
+            <div className="analysis-meta"><span>Evidence level: <strong>{analysis.confidence}</strong></span><span>Recent matches: <strong>{analysis.sampleSize.home} home-team / {analysis.sampleSize.away} away-team</strong></span></div>
+            <div className="analysis-xg"><div><small>HOME EXPECTED GOALS</small><strong>{analysis.expectedGoals.home.toFixed(2)}</strong></div><div><small>AWAY EXPECTED GOALS</small><strong>{analysis.expectedGoals.away.toFixed(2)}</strong></div></div>
+            <div className="analysis-prob-grid">
+              {[[ "Home win", analysis.probabilities.homeWin ], [ "Draw", analysis.probabilities.draw ], [ "Away win", analysis.probabilities.awayWin ], [ "1X · Home or draw", analysis.probabilities.homeOrDraw ], [ "X2 · Away or draw", analysis.probabilities.awayOrDraw ], [ "Over 1.5 goals", analysis.probabilities.over15 ], [ "Over 2.5 goals", analysis.probabilities.over25 ], [ "Both teams score", analysis.probabilities.btts ]].map(([label, value]) => <div className="analysis-prob" key={String(label)}><span>{String(label)}</span><strong>{(Number(value) * 100).toFixed(1)}%</strong><i style={{ width: String(Math.max(0, Math.min(100, Number(value) * 100))) + "%" }}/></div>)}
+            </div>
+            <div className="analysis-caveat"><strong>Important limitations</strong><p>These are model estimates based on recent goals, not measured xG or bookmaker odds. They do not account for confirmed line-ups, injuries, weather or every match-specific factor. No market is labelled safe and no stake is recommended.</p><ul>{analysis.limitations.map(item => <li key={item}>{item}</li>)}</ul></div>
+          </> : null}
+          <button className="hero-button modal-done" onClick={() => { setAnalysisFixture(null); setAnalysis(null); setAnalysisError(""); }} disabled={analysisLoading}>Close analysis</button>
+        </div>
+      </div>}
 
       {showResponsible && <div className="modal-backdrop" role="presentation" onClick={() => setShowResponsible(false)}>
         <div className="responsible-modal" role="dialog" aria-modal="true" aria-labelledby="responsible-title" onClick={e => e.stopPropagation()}>
