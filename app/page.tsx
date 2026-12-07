@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 type Fixture = {
-  id: number;
+  id: string;
   date: string;
   status: string;
   elapsed: number | null;
