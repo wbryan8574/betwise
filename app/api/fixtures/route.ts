@@ -6,6 +6,11 @@ import {
 
 export const dynamic = "force-dynamic";
 
+type FixtureCacheEntry = { data: any; lastVerifiedAt: string; storedAt: number };
+const cacheHost = globalThis as typeof globalThis & { __betwiseFixtureCache?: Map<string, FixtureCacheEntry> };
+const fixtureCache = cacheHost.__betwiseFixtureCache ?? (cacheHost.__betwiseFixtureCache = new Map());
+
+
 function dateInNairobi(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit"
@@ -23,6 +28,13 @@ export async function GET(request: NextRequest) {
   const requestedDate = request.nextUrl.searchParams.get("date") || dateInNairobi();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
     return NextResponse.json({ configured: false, message: "Date must use YYYY-MM-DD format.", fixtures: [] }, { status: 400 });
+  }
+
+  const cached = fixtureCache.get(requestedDate);
+  if (cached && Date.now() - cached.storedAt < 60_000) {
+    return NextResponse.json({ ...cached.data, cached: true, stale: false, lastVerifiedAt: cached.lastVerifiedAt }, {
+      headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=180" }
+    });
   }
 
   const start = new Date(requestedDate + "T00:00:00Z");
@@ -170,6 +182,43 @@ export async function GET(request: NextRequest) {
   const combinedFixtures = Array.from(merged.values())
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const configured = combinedFixtures.length > 0;
+  if (configured) {
+    const lastVerifiedAt = new Date().toISOString();
+    const data = {
+      configured,
+      provider: "Multi-source",
+      sources: ["WorldCup26", "OpenLigaDB", "OpenFootball (historical cross-check)"],
+      sourceCoverage: {
+        worldcup26: "Available competitions from the public WorldCup26 catalogue",
+        openLigaDB: "German Bundesliga (bl1)",
+        openFootball: "Historical completed-result cross-check for selected major European leagues"
+      },
+      date: requestedDate,
+      windowDays: 7,
+      competitionCount,
+      count: combinedFixtures.length,
+      partial: failures.length > 0,
+      message: failures.join(" · ") || undefined,
+      fixtures: combinedFixtures
+    };
+    fixtureCache.set(requestedDate, { data, lastVerifiedAt, storedAt: Date.now() });
+    return NextResponse.json({ ...data, cached: false, stale: false, lastVerifiedAt }, {
+      headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=180" }
+    });
+  }
+
+  if (cached) {
+    return NextResponse.json({
+      ...cached.data,
+      configured: true,
+      partial: true,
+      stale: true,
+      cached: true,
+      lastVerifiedAt: cached.lastVerifiedAt,
+      message: "Showing previously verified fixtures because the live public feeds did not return data."
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
   return NextResponse.json({
     configured,
     provider: "Multi-source",
