@@ -15,13 +15,13 @@ type Feed = {
 };
 type Pick = {
   id: string; eventId: string; fixture: string; sport: string; market: string;
-  selection: string; odds: number; probability: number; updatedAt: string | null;
+  selection: string; odds: number; probability: number; modelProbability: number | null; edge: number | null; updatedAt: string | null;
 };
 type Slip = { picks: Pick[]; odds: number; probability: number; complete: boolean };
 
-const PICKS_PER_SLIP = 15;
 const SLIP_COUNT = 3;
-const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
+const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "double_chance", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
+const LEAGUE_SLUGS: Record<string, string> = { soccer_epl: "eng.1", soccer_germany_bundesliga: "ger.1", soccer_spain_la_liga: "esp.1", soccer_italy_serie_a: "ita.1", soccer_france_ligue_one: "fra.1" };
 const sportFilters = [
   { label: "All", value: "" }, { label: "Football", value: "soccer" },
   { label: "Basketball", value: "basketball" }, { label: "Tennis", value: "tennis" },
@@ -38,7 +38,30 @@ function time(value?: string | null) {
 function marketName(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
-function buildSlips(events: Event[]): Slip[] {
+function modelProbabilityFor(event: Event, marketKey: string, selection: string, models: Record<string, any>) {
+  const p = models[event.id]?.probabilities;
+  if (!p) return null;
+  const label = selection.trim().toLowerCase();
+  if (marketKey === "h2h" || marketKey === "regular_time_h2h") {
+    if (label === "draw" || label === "tie" || label === "x") return p.draw;
+    if (label === event.home.toLowerCase() || label === "home" || label === "1") return p.homeWin;
+    if (label === event.away.toLowerCase() || label === "away" || label === "2") return p.awayWin;
+  }
+  if (marketKey === "double_chance") {
+    if (label === "1x" || label.includes("home or draw")) return p.homeOrDraw;
+    if (label === "x2" || label.includes("draw or away")) return p.awayOrDraw;
+    if (label === "12" || label.includes("home or away")) return p.homeWin + p.awayWin;
+  }
+  if (marketKey === "draw_no_bet") {
+    const decisive = p.homeWin + p.awayWin;
+    if (!decisive) return null;
+    if (label === event.home.toLowerCase() || label === "home" || label === "1") return p.homeWin / decisive;
+    if (label === event.away.toLowerCase() || label === "away" || label === "2") return p.awayWin / decisive;
+  }
+  return null;
+}
+
+function buildSlips(events: Event[], picksPerSlip: number, models: Record<string, any>): Slip[] {
   const candidates: Pick[] = [];
   for (const event of events) {
     if (!event.fresh || !event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
@@ -63,13 +86,15 @@ function buildSlips(events: Event[]): Slip[] {
           selection: outcome.name,
           odds: outcome.price,
           probability,
+          modelProbability: modelProbabilityFor(event, market.key, outcome.name, models),
+          edge: modelProbabilityFor(event, market.key, outcome.name, models) === null ? null : modelProbabilityFor(event, market.key, outcome.name, models)! - probability,
           updatedAt: market.updatedAt || event.updatedAt
         });
       }
     }
   }
 
-  candidates.sort((a, b) => b.probability - a.probability || a.odds - b.odds);
+  candidates.sort((a, b) => (b.edge ?? -1) - (a.edge ?? -1) || b.probability - a.probability || a.odds - b.odds);
   const remaining = [...candidates];
   const slips: Slip[] = [];
   const usedAcrossSlips = new Set<string>();
@@ -77,7 +102,7 @@ function buildSlips(events: Event[]): Slip[] {
     const picks: Pick[] = [];
     const usedEvents = new Set<string>();
     let combinedOdds = 1;
-    while (picks.length < PICKS_PER_SLIP) {
+    while (picks.length < picksPerSlip) {
       const nextIndex = remaining.findIndex(p => !usedEvents.has(p.eventId) && !usedAcrossSlips.has(p.eventId));
       if (nextIndex < 0) break;
       const [pick] = remaining.splice(nextIndex, 1);
@@ -90,7 +115,7 @@ function buildSlips(events: Event[]): Slip[] {
       picks,
       odds: combinedOdds,
       probability: picks.reduce((value, pick) => value * pick.probability, 1),
-      complete: picks.length === PICKS_PER_SLIP
+      complete: picks.length === picksPerSlip
     });
   }
   return slips;
