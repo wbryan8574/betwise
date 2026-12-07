@@ -154,7 +154,7 @@ export default function Home() {
           {[
             { name: "Overview", icon: LayoutDashboard },
             { name: "Match centre", icon: Trophy },
-            { name: "Selections 1, 2, 3", icon: Check },
+            { name: "Selection", icon: Check },
             { name: "Discover", icon: Compass },
             { name: "My analysis", icon: Activity }
           ].map(item => {
@@ -194,8 +194,8 @@ export default function Home() {
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
-              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selections 1, 2, 3" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selections 1, 2, 3" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source connected" : "Football data unavailable"}</div>
           </div>
@@ -244,7 +244,7 @@ export default function Home() {
             <p className="feed-note"><span className="status-dot"/>{message}</p>
           </>}
 
-          {activeNav === "Selections 1, 2, 3" && <>
+          {activeNav === "Selection" && <>
             <div className="section-heading">
               <div>
                 <div className="eyebrow">BETWISE SELECTIONS</div>
