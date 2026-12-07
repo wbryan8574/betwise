@@ -6,9 +6,14 @@ export async function GET(request: NextRequest) {
   const apiKey = process.env.APISPORTS_KEY;
   const timezone = request.nextUrl.searchParams.get("timezone") || "Africa/Nairobi";
   const requestedDate = request.nextUrl.searchParams.get("date");
-  const localDateParts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(new Date());
+  let localDateParts: Intl.DateTimeFormatPart[];
+  try {
+    localDateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+  } catch {
+    return NextResponse.json({ configured: false, message: "Invalid timezone supplied.", fixtures: [] }, { status: 400 });
+  }
   const localDate = localDateParts.find(part => part.type === "year")?.value + "-" +
     localDateParts.find(part => part.type === "month")?.value + "-" +
     localDateParts.find(part => part.type === "day")?.value;
