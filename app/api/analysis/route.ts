@@ -1,52 +1,90 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyseRecentGoals, type TeamGoalSample } from "@/lib/match-model";
+import { eventDate, eventState, eventTeams, extractEvents, normalizeTeamName, teamGoals, teamName, worldCupFetch } from "@/lib/worldcup26";
 
 export const dynamic = "force-dynamic";
 
-type ProviderFixture = {
-  teams?: { home?: { id?: number }; away?: { id?: number } };
-  goals?: { home?: number | null; away?: number | null };
-  fixture?: { status?: { short?: string } };
-};
+function compactDate(date: Date) {
+  return date.toISOString().slice(0, 10).replace(/-/g, "");
+}
 
-async function recentTeamResults(apiKey: string, teamId: number, leagueId?: number, season?: number): Promise<TeamGoalSample[]> {
-  const params = new URLSearchParams({ team: String(teamId), last: "10", timezone: "Africa/Nairobi" });
-  if (leagueId) params.set("league", String(leagueId));
-  if (season) params.set("season", String(season));
-  const response = await fetch("https://v3.football.api-sports.io/fixtures?" + params.toString(), {
-    headers: { "x-apisports-key": apiKey }, next: { revalidate: 900 }
-  });
-  if (!response.ok) throw new Error("Provider request failed");
-  const payload = await response.json();
-  if (payload.errors && Object.keys(payload.errors).length) throw new Error("Provider returned an error");
-  return (payload.response ?? [])
-    .filter((item: ProviderFixture) => item.fixture?.status?.short === "FT" && Number.isFinite(item.goals?.home) && Number.isFinite(item.goals?.away))
-    .map((item: ProviderFixture) => item.teams?.home?.id === teamId
-      ? { goalsFor: Number(item.goals?.home), goalsAgainst: Number(item.goals?.away) }
-      : { goalsFor: Number(item.goals?.away), goalsAgainst: Number(item.goals?.home) });
+async function recentTeamResults(leagueSlug: string, requestedTeam: string): Promise<TeamGoalSample[]> {
+  const today = new Date();
+  const fromDate = new Date(today);
+  fromDate.setUTCDate(fromDate.getUTCDate() - 365);
+  const from = compactDate(fromDate);
+  const to = compactDate(today);
+  const wanted = normalizeTeamName(requestedTeam);
+  const samples: { date: number; sample: TeamGoalSample }[] = [];
+
+  for (let page = 1; page <= 3 && samples.length < 10; page++) {
+    const payload = await worldCupFetch(
+      "/get/soccer/" + encodeURIComponent(leagueSlug) +
+      "/fixtures?status=finished&from=" + from + "&to=" + to + "&page=" + page + "&limit=200"
+    );
+    const events = extractEvents(payload);
+    if (!events.length) break;
+
+    for (const event of events) {
+      if (eventState(event) !== "post") continue;
+      const { home, away } = eventTeams(event);
+      const homeName = teamName(home);
+      const awayName = teamName(away);
+      const homeMatch = normalizeTeamName(homeName) === wanted;
+      const awayMatch = normalizeTeamName(awayName) === wanted;
+      if (!homeMatch && !awayMatch) continue;
+
+      const homeGoals = teamGoals(home);
+      const awayGoals = teamGoals(away);
+      if (homeGoals === null || awayGoals === null) continue;
+      const timestamp = new Date(eventDate(event)).getTime();
+      samples.push({
+        date: Number.isFinite(timestamp) ? timestamp : 0,
+        sample: homeMatch
+          ? { goalsFor: homeGoals, goalsAgainst: awayGoals }
+          : { goalsFor: awayGoals, goalsAgainst: homeGoals }
+      });
+    }
+    if (events.length < 200) break;
+  }
+
+  return samples.sort((a, b) => b.date - a.date).slice(0, 10).map(item => item.sample);
 }
 
 export async function GET(request: NextRequest) {
-  const apiKey = process.env.APISPORTS_KEY;
-  if (!apiKey) return NextResponse.json({ message: "Historical match data is not connected. Add APISPORTS_KEY in Vercel environment variables." }, { status: 503 });
   const params = request.nextUrl.searchParams;
-  const homeTeamId = Number(params.get("homeTeamId"));
-  const awayTeamId = Number(params.get("awayTeamId"));
-  const leagueId = Number(params.get("leagueId")) || undefined;
-  const season = Number(params.get("season")) || undefined;
-  if (!Number.isInteger(homeTeamId) || homeTeamId <= 0 || !Number.isInteger(awayTeamId) || awayTeamId <= 0 || homeTeamId === awayTeamId) {
-    return NextResponse.json({ message: "Valid, distinct home and away team IDs are required." }, { status: 400 });
+  const leagueSlug = params.get("leagueSlug") || "";
+  const homeTeam = params.get("homeTeam") || "";
+  const awayTeam = params.get("awayTeam") || "";
+
+  if (!/^[a-z0-9.-]{2,40}$/i.test(leagueSlug) || !homeTeam.trim() || !awayTeam.trim() ||
+      normalizeTeamName(homeTeam) === normalizeTeamName(awayTeam)) {
+    return NextResponse.json({ message: "A valid competition and two distinct team names are required." }, { status: 400 });
   }
+
   try {
     const [home, away] = await Promise.all([
-      recentTeamResults(apiKey, homeTeamId, leagueId, season),
-      recentTeamResults(apiKey, awayTeamId, leagueId, season)
+      recentTeamResults(leagueSlug, homeTeam),
+      recentTeamResults(leagueSlug, awayTeam)
     ]);
-    if (home.length < 3 || away.length < 3) return NextResponse.json({ message: "At least three completed recent matches per team are required for an estimate." }, { status: 422 });
-    return NextResponse.json({ analysis: analyseRecentGoals(home, away), generatedAt: new Date().toISOString(), source: "API-Sports recent completed fixtures" }, {
-      headers: { "Cache-Control": "private, max-age=300" }
-    });
-  } catch {
-    return NextResponse.json({ message: "Recent match history could not be retrieved. Please try again later." }, { status: 502 });
+
+    if (home.length < 3 || away.length < 3) {
+      return NextResponse.json({
+        message: "Insufficient verified history in this competition. Available completed matches: " +
+          homeTeam + " (" + home.length + "), " + awayTeam + " (" + away.length + "). At least three per team are required."
+      }, { status: 422 });
+    }
+
+    return NextResponse.json({
+      analysis: analyseRecentGoals(home, away),
+      generatedAt: new Date().toISOString(),
+      source: "WorldCup26 stored completed fixtures",
+      competition: leagueSlug,
+      teams: { home: homeTeam, away: awayTeam }
+    }, { headers: { "Cache-Control": "private, max-age=300" } });
+  } catch (error) {
+    return NextResponse.json({
+      message: error instanceof Error ? error.message : "Recent football history could not be retrieved from the keyless source."
+    }, { status: 502 });
   }
 }
