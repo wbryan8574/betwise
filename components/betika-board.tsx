@@ -181,7 +181,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           <div className="eyebrow">BETWISE SLIP BUILDER</div>
           <h2>{view === "selections" ? "Your three selection slips" : "Generated selections"}</h2>
           <p className="betika-subtitle">Slip 1 · Slip 2 · Slip 3 | 15 selections each when verified data allows</p>
-          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. 45 distinct fixtures are required to fill all three slips without repeats.</p>
+          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures with at least one fresh, supported Betika market. Each fixture can appear only once across all three slips, so 45 distinct fixtures are needed for 3 complete slips.</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
