@@ -126,6 +126,8 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   const [feed, setFeed] = useState<Feed | null>(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
+  const [picksPerSlip, setPicksPerSlip] = useState(5);
+  const [models, setModels] = useState<Record<string, any>>({});
 
   useEffect(() => {
     let active = true;
@@ -144,13 +146,30 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   }, [sport, refresh]);
 
   const events = useMemo(() => feed?.events || [], [feed]);
+  useEffect(() => {
+    let active = true;
+    const eligible = events.filter(event => event.sportKey.startsWith("soccer_") && LEAGUE_SLUGS[event.sportKey] && event.commenceTime && new Date(event.commenceTime).getTime() > Date.now()).slice(0, 10);
+    Promise.all(eligible.map(async event => {
+      const query = new URLSearchParams({ leagueSlug: LEAGUE_SLUGS[event.sportKey], homeTeam: event.home, awayTeam: event.away });
+      try {
+        const response = await fetch("/api/analysis?" + query.toString(), { cache: "no-store" });
+        if (!response.ok) return null;
+        const payload = await response.json();
+        return payload.analysis ? [event.id, payload.analysis] as const : null;
+      } catch { return null; }
+    })).then(results => {
+      if (active) setModels(Object.fromEntries(results.filter((item): item is NonNullable<typeof item> => item !== null)));
+    });
+    return () => { active = false; };
+  }, [events]);
+
   const eligibleFixtureCount = useMemo(() => events.filter(event =>
     event.fresh &&
     Boolean(event.commenceTime) &&
     new Date(event.commenceTime as string).getTime() > Date.now() &&
     event.markets.some(market => SUPPORTED_MARKETS.has(market.key) && market.outcomes.filter(outcome => Number.isFinite(outcome.price) && outcome.price > 1).length >= 2)
   ).length, [events]);
-  const slips = useMemo(() => buildSlips(events), [events]);
+  const slips = useMemo(() => buildSlips(events, picksPerSlip, models), [events, picksPerSlip, models]);
 
   return <section className="betika-section">
     {view === "all" && <>
@@ -205,8 +224,11 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
         <div>
           <div className="eyebrow">BETWISE SLIP BUILDER</div>
           <h2>{view === "selections" ? "Your three selection slips" : "Generated selections"}</h2>
-          <p className="betika-subtitle">Slip 1 · Slip 2 · Slip 3 | 15 selections each when verified data allows</p>
-          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures with at least one fresh, supported Betika market. Each fixture can appear only once across all three slips, so 45 distinct fixtures are needed for 3 complete slips.</p>
+          <p className="betika-subtitle">Three separate slips. Each fixture can appear only once across the full set.</p>
+          <div className="betika-filters" role="group" aria-label="Slip size">
+            {[{ label: "3-Pick Safe Core", value: 3 }, { label: "5-Pick Balanced", value: 5 }, { label: "15-Pick Jackpot", value: 15 }].map(option => <button key={option.value} className={picksPerSlip === option.value ? "betika-filter active" : "betika-filter"} onClick={() => setPicksPerSlip(option.value)}>{option.label}</button>)}
+          </div>
+          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {picksPerSlip * SLIP_COUNT} distinct fixtures.</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
@@ -215,7 +237,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       </div> : <div className="slip-grid">
         {slips.map((slip, index) => <article className="slip-card" key={index}>
           <div className="slip-card-head">
-            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? "15 selections assembled" : "Insufficient verified selections"}</h3></div>
+            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? picksPerSlip + " selections assembled" : "Insufficient verified selections"}</h3></div>
             
           </div>
           {slip.picks.length ? <div className="slip-picks">
@@ -224,17 +246,18 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
               <div className="slip-pick-detail">{pick.sport} · {pick.market}</div>
               <div className="slip-pick-detail">Selection: <strong>{pick.selection}</strong></div>
               <div className="slip-pick-detail">Market data checked: {time(pick.updatedAt)}</div>
+              {pick.edge !== null ? <div className="slip-pick-detail">Model edge: <strong>{pick.edge >= 0 ? "+" : ""}{(pick.edge * 100).toFixed(1)} percentage points</strong></div> : <div className="slip-pick-detail">Model edge: Not available for this market or competition</div>}
             </div>)}
           </div> : <p className="slip-empty">No eligible upcoming markets with fresh prices.</p>}
           <div className="slip-summary">
             <span>{slip.picks.length} selections</span>
           </div>
           <div className={slip.complete ? "slip-status complete" : "slip-status incomplete"}>
-            {slip.complete ? "15-selection slip ready for review" : "PASS · Fewer than 15 verified selections"}
+            {slip.complete ? picksPerSlip + "-selection slip ready for review" : "PASS · Fewer than " + picksPerSlip + " verified selections"}
           </div>
         </article>)}
       </div>}
-      <p className="slip-caveat"><ShieldAlert size={15}/> Odds are used internally to rank available markets but are intentionally hidden from the generated slips. These are analytical selections, not guarantees. Confirm the fixture and market in Betika before placing any bet.</p>
+      <p className="slip-caveat"><ShieldAlert size={15}/> Positive model edges are estimates, not guaranteed value. Bookmaker probabilities are normalized within each market to account for the overround. Markets without a compatible model remain ranked by market probability and are clearly marked. Confirm every fixture and price in Betika before placing a bet.</p>
     </section>
     {view === "all" && <div className="betika-disclaimer">
       <span>Data source: OddsRelay · Bookmaker: Betika Kenya</span>
