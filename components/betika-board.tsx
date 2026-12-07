@@ -39,7 +39,10 @@ function marketName(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 function modelProbabilityFor(event: Event, marketKey: string, selection: string, models: Record<string, any>) {
-  const p = models[event.id]?.probabilities;
+  const model = models[event.id];
+  // Do not advertise an estimated edge when the model evidence is limited.
+  if (!model || model.confidence !== "Moderate") return null;
+  const p = model.probabilities;
   if (!p) return null;
   const label = selection.trim().toLowerCase();
   if (marketKey === "h2h" || marketKey === "regular_time_h2h") {
@@ -94,7 +97,11 @@ function buildSlips(events: Event[], picksPerSlip: number, models: Record<string
     }
   }
 
-  candidates.sort((a, b) => (b.edge ?? -1) - (a.edge ?? -1) || b.probability - a.probability || a.odds - b.odds);
+  candidates.sort((a, b) => {
+    const aPositiveEdge = a.edge !== null && a.edge > 0 ? a.edge : -1;
+    const bPositiveEdge = b.edge !== null && b.edge > 0 ? b.edge : -1;
+    return bPositiveEdge - aPositiveEdge || b.probability - a.probability || a.odds - b.odds;
+  });
   const remaining = [...candidates];
   const slips: Slip[] = [];
   const usedAcrossSlips = new Set<string>();
@@ -257,7 +264,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           </div>
         </article>)}
       </div>}
-      <p className="slip-caveat"><ShieldAlert size={15}/> Positive model edges are estimates, not guaranteed value. Bookmaker probabilities are normalized within each market to account for the overround. Markets without a compatible model remain ranked by market probability and are clearly marked. Confirm every fixture and price in Betika before placing a bet.</p>
+      <p className="slip-caveat"><ShieldAlert size={15}/> Model edges are shown only when the goals model reports moderate evidence, and they remain estimates rather than guaranteed value. Limited-evidence forecasts are not used to claim an edge. Positive edges rank ahead of other candidates; selections without a positive supported edge fall back to normalized market probability. Confirm every fixture and price in Betika before placing a bet.</p>
     </section>
     {view === "all" && <div className="betika-disclaimer">
       <span>Data source: OddsRelay · Bookmaker: Betika Kenya</span>
