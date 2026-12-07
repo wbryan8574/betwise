@@ -108,13 +108,19 @@ async function recentTeamResults(leagueSlug: string, requestedTeam: string): Pro
     }
   }
 
-  // The same completed match can appear in multiple feeds. Deduplicate by date and score.
-  const unique = new Map<string, DatedSample>();
+  // One team cannot play two league matches on the same date. If sources
+  // disagree on that date's score, exclude the record instead of double-counting it.
+  const byDate = new Map<string, DatedSample | null>();
   for (const item of samples) {
-    const key = [new Date(item.date).toISOString().slice(0, 10), item.sample.goalsFor, item.sample.goalsAgainst].join("|");
-    if (!unique.has(key)) unique.set(key, item);
+    const key = new Date(item.date).toISOString().slice(0, 10);
+    const existing = byDate.get(key);
+    if (existing === undefined) byDate.set(key, item);
+    else if (existing === null) continue;
+    else if (existing.sample.goalsFor !== item.sample.goalsFor ||
+             existing.sample.goalsAgainst !== item.sample.goalsAgainst) byDate.set(key, null);
   }
-  const recent = Array.from(unique.values())
+  const recent = Array.from(byDate.values())
+    .filter((item): item is DatedSample => item !== null)
     .sort((a, b) => b.date - a.date)
     .slice(0, 10)
     .map(item => item.sample);
