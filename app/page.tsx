@@ -44,7 +44,6 @@ const demoFixtures: Fixture[] = [
   { id: 4, date: "", status: "NS", elapsed: null, league: "Bundesliga", country: "Germany", home: "Leverkusen", away: "Dortmund", homeGoals: null, awayGoals: null }
 ];
 
-const markets = ["All markets", "Double chance", "Goals O/U", "Both teams score", "Match winner", "Corners", "Half-time / Full-time"];
 const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
 
 function initials(name: string) {
@@ -58,7 +57,6 @@ function localTime(value: string) {
 
 export default function Home() {
   const [sport, setSport] = useState("Football");
-  const [market, setMarket] = useState("All markets");
   const [fixtures, setFixtures] = useState<Fixture[]>(demoFixtures);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -72,6 +70,7 @@ export default function Home() {
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
   const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
+  const [fixtureRefresh, setFixtureRefresh] = useState(0);
 
   useEffect(() => {
     try { const saved = window.localStorage.getItem("betwise-analysis-history"); if (saved) setAnalysisHistory(JSON.parse(saved)); } catch { /* Ignore invalid local history. */ }
@@ -110,34 +109,41 @@ export default function Home() {
 
   useEffect(() => {
     if (sport !== "Football") {
+      setConnected(false);
       setLoading(false);
       setFixtures([]);
-      setMessage(`${sport} data provider connection is not configured yet.`);
+      setMessage(sport + " fixture analysis is not connected yet. Betika market availability is shown on the Selections page.");
       return;
     }
     let alive = true;
     setLoading(true);
-    fetch("/api/fixtures")
-      .then(response => response.json())
+    fetch("/api/fixtures", { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "The football data provider is unavailable.");
+        return data;
+      })
       .then(data => {
         if (!alive) return;
-        setConnected(Boolean(data.configured));
-        if (data.configured && Array.isArray(data.fixtures)) {
+        const hasLiveProviderData = Boolean(data.configured && data.provider === "API-Sports" && Array.isArray(data.fixtures));
+        setConnected(hasLiveProviderData);
+        if (hasLiveProviderData) {
           setFixtures(data.fixtures);
-          setMessage(data.fixtures.length ? "Live provider feed · refreshed automatically" : "No fixtures returned for this date.");
+          setMessage(data.fixtures.length ? "API-Sports · " + (data.count ?? data.fixtures.length) + " fixtures returned for " + (data.date || "today") + "." : "API-Sports is connected, but no fixtures were returned for this date.");
         } else {
           setFixtures(demoFixtures);
-          setMessage(data.message || "Connect a sports data provider to load live fixtures.");
+          setMessage(data.message || "Showing clearly labelled preview fixtures. Connect API-Sports for live data.");
         }
       })
-      .catch(() => {
+      .catch(error => {
         if (!alive) return;
+        setConnected(false);
         setFixtures(demoFixtures);
-        setMessage("Unable to load fixtures. Showing preview data instead.");
+        setMessage((error instanceof Error ? error.message : "Unable to load live fixtures.") + " Showing preview data instead.");
       })
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [sport]);
+  }, [sport, fixtureRefresh]);
 
   const visibleFixtures = useMemo(() => fixtures.filter(f =>
     `${f.home} ${f.away} ${f.league}`.toLowerCase().includes(search.toLowerCase())
@@ -162,7 +168,7 @@ export default function Home() {
           ].map(item => {
             const Icon = item.icon;
             return <button key={item.name} className={activeNav === item.name ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav(item.name); setMobileMenu(false); }}>
-              <Icon size={18}/><span>{item.name}</span>{item.name === "Match centre" && <i className="nav-count">4</i>}
+              <Icon size={18}/><span>{item.name}</span>
             </button>;
           })}
         </nav>
@@ -229,8 +235,11 @@ export default function Home() {
             <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
             <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Today's fixtures <span className="live-pill">{connected ? "PROVIDER FEED" : "PREVIEW DATA"}</span></h2></div></div>
             <div className="fixture-toolbar">
-              <div className="market-select"><span>MARKET</span><select value={market} onChange={e => setMarket(e.target.value)}>{markets.map(m => <option key={m}>{m}</option>)}</select><ChevronDown size={14}/></div>
-              <div className="search-box"><Search size={16}/><input placeholder="Search teams or leagues" value={search} onChange={e => setSearch(e.target.value)}/></div>
+              <div className="feed-note"><span className="status-dot"/>{connected ? "Live API-Sports fixtures" : "Preview fixtures, not live events"}</div>
+              <div className="fixture-actions">
+                <div className="search-box"><Search size={16}/><input placeholder="Search teams or leagues" value={search} onChange={e => setSearch(e.target.value)}/></div>
+                <button className="analyse-button" onClick={() => setFixtureRefresh(value => value + 1)} disabled={loading}>{loading ? "Refreshing…" : "Refresh"} <span>↻</span></button>
+              </div>
             </div>
             <div className="fixture-list">
               {loading ? <div className="empty-state"><div className="loader"/><p>Loading match data…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
