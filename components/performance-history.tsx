@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDashed, History, RotateCcw, XCircle } from "lucide-react";
+import { CircleDashed, History } from "lucide-react";
 
 type PickRecord = {
   id: string;
