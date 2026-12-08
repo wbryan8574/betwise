@@ -29,7 +29,7 @@ Open http://localhost:3000.
 
 Football fixtures and recent-goals analysis do not require `APISPORTS_KEY`.
 
-The Betika odds board remains a separate integration and may require its own server-side OddsRelay credential. Keep all provider credentials server-only. Never expose secrets with a `NEXT_PUBLIC_` prefix or commit them to Git.
+The Betika odds board is intentionally fail-closed until Betika authorises a direct API or data-feed connection for this application. BetWise does not scrape Betika or call undocumented sportsbook endpoints. Betting slips remain disabled until verified, timestamped Betika prices are available.
 
 ## Data integrity
 
