@@ -64,7 +64,7 @@ function modelProbabilityFor(event: Event, marketKey: string, selection: string,
   return null;
 }
 
-function buildSlips(events: Event[], picksPerSlip: number, models: Record<string, any>): Slip[] {
+function buildSlips(events: Event[], slipSizes: number[], models: Record<string, any>): Slip[] {
   const candidates: Pick[] = [];
   for (const event of events) {
     if (!event.fresh || !event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
@@ -106,6 +106,7 @@ function buildSlips(events: Event[], picksPerSlip: number, models: Record<string
   const slips: Slip[] = [];
   const usedAcrossSlips = new Set<string>();
   for (let index = 0; index < SLIP_COUNT; index++) {
+    const picksPerSlip = slipSizes[index];
     const picks: Pick[] = [];
     const usedEvents = new Set<string>();
     let combinedOdds = 1;
@@ -133,7 +134,8 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   const [feed, setFeed] = useState<Feed | null>(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
-  const [picksPerSlip, setPicksPerSlip] = useState(5);
+  const slipSizes = [5, 7, 10];
+  const slipNames = ["Safe Core", "Balanced", "Jackpot"];
   const [models, setModels] = useState<Record<string, any>>({});
   const [saveMessage, setSaveMessage] = useState("");
 
@@ -177,14 +179,14 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
     new Date(event.commenceTime as string).getTime() > Date.now() &&
     event.markets.some(market => SUPPORTED_MARKETS.has(market.key) && market.outcomes.filter(outcome => Number.isFinite(outcome.price) && outcome.price > 1).length >= 2)
   ).length, [events]);
-  const slips = useMemo(() => buildSlips(events, picksPerSlip, models), [events, picksPerSlip, models]);
+  const slips = useMemo(() => buildSlips(events, slipSizes, models), [events, models]);
 
   function saveSlipsToHistory() {
     const capturedAt = new Date().toISOString();
     const saved = slips.filter(slip => slip.picks.length > 0).map((slip, index) => ({
-      id: capturedAt + "-" + picksPerSlip + "-" + index,
-      name: ["Safe Core", "Balanced", "Jackpot"][index] + " · " + picksPerSlip + " picks",
-      picksPerSlip,
+      id: capturedAt + "-" + slipSizes[index] + "-" + index,
+      name: slipNames[index] + " · " + slipSizes[index] + " picks",
+      picksPerSlip: slipSizes[index],
       capturedAt,
       picks: slip.picks.map(pick => ({ ...pick, result: "pending" as const }))
     }));
@@ -256,11 +258,11 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           <div className="eyebrow">BETWISE SLIP BUILDER</div>
           <h2>{view === "selections" ? "Your three selection slips" : "Generated selections"}</h2>
           <p className="betika-subtitle">Three separate slips. Each fixture can appear only once across the full set.</p>
-          <div className="betika-filters" role="group" aria-label="Slip size">
-            {[{ label: "3-Pick Safe Core", value: 3 }, { label: "5-Pick Balanced", value: 5 }, { label: "15-Pick Jackpot", value: 15 }].map(option => <button key={option.value} className={picksPerSlip === option.value ? "betika-filter active" : "betika-filter"} onClick={() => setPicksPerSlip(option.value)}>{option.label}</button>)}
+          <div className="betika-filters" aria-label="Slip sizes">
+            {slipSizes.map((size, index) => <span key={size} className="betika-filter active">{size}-Pick {slipNames[index]}</span>)}
           </div>
           <div className="save-slip-row"><button className="betika-refresh" onClick={saveSlipsToHistory}><Save size={14}/> Save slips to history</button>{saveMessage && <span className="feed-note" role="status">{saveMessage}</span>}</div>
-          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {picksPerSlip * SLIP_COUNT} distinct fixtures.</p>
+          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {slipSizes.reduce((total, size) => total + size, 0)} distinct fixtures.</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
@@ -269,7 +271,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       </div> : <div className="slip-grid">
         {slips.map((slip, index) => <article className="slip-card" key={index}>
           <div className="slip-card-head">
-            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? picksPerSlip + " selections assembled" : "Insufficient verified selections"}</h3></div>
+            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? slipSizes[index] + " selections assembled" : "Insufficient verified selections"}</h3></div>
             
           </div>
           {slip.picks.length ? <div className="slip-picks">
@@ -285,7 +287,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
             <span>{slip.picks.length} selections</span>
           </div>
           <div className={slip.complete ? "slip-status complete" : "slip-status incomplete"}>
-            {slip.complete ? picksPerSlip + "-selection slip ready for review" : "PASS · Fewer than " + picksPerSlip + " verified selections"}
+            {slip.complete ? slipSizes[index] + "-selection slip ready for review" : "PASS · Fewer than " + slipSizes[index] + " verified selections"}
           </div>
         </article>)}
       </div>}
