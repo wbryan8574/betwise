@@ -19,7 +19,10 @@ type Pick = {
 };
 type Slip = { picks: Pick[]; odds: number; probability: number; complete: boolean };
 
-const SLIP_COUNT = 3;
+const SLIP_SIZES = [5, 7, 10] as const;
+const SLIP_NAMES = ["Safe Core", "Balanced", "Jackpot"] as const;
+const SLIP_COUNT = SLIP_SIZES.length;
+const REQUIRED_DISTINCT_FIXTURES = SLIP_SIZES.reduce((total, size) => total + size, 0);
 const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
 const LEAGUE_SLUGS: Record<string, string> = { soccer_epl: "eng.1", soccer_germany_bundesliga: "ger.1", soccer_spain_la_liga: "esp.1", soccer_italy_serie_a: "ita.1", soccer_france_ligue_one: "fra.1" };
 const sportFilters = [
@@ -34,6 +37,19 @@ function time(value?: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Time not supplied";
   return new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(date);
+}
+function hasFreshPriceTimestamp(value?: string | null) {
+  if (!value) return false;
+  const timestamp = new Date(value).getTime();
+  const age = Date.now() - timestamp;
+  return Number.isFinite(timestamp) && age >= -60_000 && age <= 5 * 60_000;
+}
+function hasFreshSupportedMarket(event: Event) {
+  return event.fresh && event.markets.some(market =>
+    SUPPORTED_MARKETS.has(market.key) &&
+    hasFreshPriceTimestamp(market.updatedAt || event.updatedAt) &&
+    market.outcomes.filter(outcome => Number.isFinite(outcome.price) && outcome.price > 1).length >= 2
+  );
 }
 function marketName(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -64,16 +80,16 @@ function modelProbabilityFor(event: Event, marketKey: string, selection: string,
   return null;
 }
 
-function buildSlips(events: Event[], slipSizes: number[], models: Record<string, any>): Slip[] {
+function buildSlips(events: Event[], models: Record<string, any>): Slip[] {
   const candidates: Pick[] = [];
   for (const event of events) {
-    if (!event.fresh || !event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
+    if (!event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
     if (!event.home || !event.away) continue;
     for (const market of event.markets) {
       // Only compare markets whose outcomes form a mutually exclusive result set.
       // Alternative totals and double-chance selections overlap, so normalising them
       // together would produce misleading implied probabilities.
-      if (!SUPPORTED_MARKETS.has(market.key)) continue;
+      if (!SUPPORTED_MARKETS.has(market.key) || !hasFreshPriceTimestamp(market.updatedAt || event.updatedAt)) continue;
       const outcomes = market.outcomes.filter(x => Number.isFinite(x.price) && x.price > 1);
       if (outcomes.length < 2) continue;
       const impliedTotal = outcomes.reduce((sum, x) => sum + 1 / x.price, 0);
@@ -106,7 +122,7 @@ function buildSlips(events: Event[], slipSizes: number[], models: Record<string,
   const slips: Slip[] = [];
   const usedAcrossSlips = new Set<string>();
   for (let index = 0; index < SLIP_COUNT; index++) {
-    const picksPerSlip = slipSizes[index];
+    const picksPerSlip = SLIP_SIZES[index];
     const picks: Pick[] = [];
     const usedEvents = new Set<string>();
     let combinedOdds = 1;
@@ -134,8 +150,6 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   const [feed, setFeed] = useState<Feed | null>(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
-  const slipSizes = [5, 7, 10];
-  const slipNames = ["Safe Core", "Balanced", "Jackpot"];
   const [models, setModels] = useState<Record<string, any>>({});
   const [saveMessage, setSaveMessage] = useState("");
 
@@ -174,18 +188,24 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   }, [events]);
 
   const eligibleFixtureCount = useMemo(() => events.filter(event =>
-    event.fresh &&
     Boolean(event.commenceTime) &&
     new Date(event.commenceTime as string).getTime() > Date.now() &&
-    event.markets.some(market => SUPPORTED_MARKETS.has(market.key) && market.outcomes.filter(outcome => Number.isFinite(outcome.price) && outcome.price > 1).length >= 2)
+    hasFreshSupportedMarket(event)
   ).length, [events]);
-  const slips = useMemo(() => buildSlips(events, slipSizes, models), [events, models]);
+  const slips = useMemo(() => buildSlips(events, models), [events, models]);
+  const completeSlipSet = slips.length === SLIP_COUNT && slips.every(slip => slip.complete) &&
+    slips.reduce((total, slip) => total + slip.picks.length, 0) === REQUIRED_DISTINCT_FIXTURES;
+  const canSaveSlips = Boolean(feed?.configured) && completeSlipSet;
 
   function saveSlipsToHistory() {
+    if (!feed?.configured || !completeSlipSet) {
+      setSaveMessage("Saving is locked until all 22 distinct selections have verified, fresh Betika prices.");
+      return;
+    }
     const capturedAt = new Date().toISOString();
-    const saved = slips.filter(slip => slip.picks.length > 0).map((slip, index) => ({
-      id: capturedAt + "-" + slipSizes[index] + "-" + index,
-      name: slipNames[index] + " · " + slipSizes[index] + " picks",
+    const saved = slips.map((slip, index) => ({
+      id: capturedAt + "-" + SLIP_SIZES[index] + "-" + index,
+      name: SLIP_NAMES[index] + " · " + slipSizes[index] + " picks",
       picksPerSlip: slipSizes[index],
       capturedAt,
       picks: slip.picks.map(pick => ({ ...pick, result: "pending" as const }))
@@ -261,7 +281,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           <div className="betika-filters" aria-label="Slip sizes">
             {slipSizes.map((size, index) => <span key={size} className="betika-filter active">{size}-Pick {slipNames[index]}</span>)}
           </div>
-          <div className="save-slip-row"><button className="betika-refresh" onClick={saveSlipsToHistory}><Save size={14}/> Save slips to history</button>{saveMessage && <span className="feed-note" role="status">{saveMessage}</span>}</div>
+          <div className="save-slip-row"><button className="betika-refresh" onClick={saveSlipsToHistory} disabled={!canSaveSlips}><Save size={14}/> Save complete slips to history</button>{saveMessage && <span className="feed-note" role="status">{saveMessage}</span>}</div>
           <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {slipSizes.reduce((total, size) => total + size, 0)} distinct fixtures.</p>
         </div>
       </div>
@@ -291,7 +311,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           </div>
         </article>)}
       </div>}
-      <p className="slip-caveat"><ShieldAlert size={15}/> Model edges are shown only when the goals model reports moderate evidence, and they remain estimates rather than guaranteed value. Limited-evidence forecasts are not used to claim an edge. Positive edges rank ahead of other candidates; selections without a positive supported edge fall back to normalized market probability. Confirm every fixture and price in Betika before placing a bet.</p>
+      <p className="slip-caveat"><ShieldAlert size={15}/> A slip set is complete only when all 22 selections have fresh, timestamped prices and no fixture is repeated across slips. Model edges are estimates, not guarantees. Confirm every fixture and price in Betika before placing a bet.</p>
     </section>
     {view === "all" && <div className="betika-disclaimer">
       <span>Data source: Direct Betika feed · Bookmaker: Betika Kenya</span>
