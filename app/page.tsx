@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import BetikaBoard from "@/components/betika-board";
+import PerformanceHistory from "@/components/performance-history";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, CalendarDays, Check,
   ChevronDown, CircleHelp, Clock3, Compass, Flame, Gauge, LayoutDashboard,
@@ -164,7 +165,8 @@ export default function Home() {
             { name: "Match centre", icon: Trophy },
             { name: "Selection", icon: Check },
             { name: "Discover", icon: Compass },
-            { name: "My analysis", icon: Activity }
+            { name: "My analysis", icon: Activity },
+            { name: "Performance", icon: Trophy }
           ].map(item => {
             const Icon = item.icon;
             return <button key={item.name} className={activeNav === item.name ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav(item.name); setMobileMenu(false); }}>
@@ -202,8 +204,8 @@ export default function Home() {
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
-              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : activeNav === "Performance" ? <>Your <span>track record.</span></> : <>Your <span>analysis.</span></>}</h1>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : activeNav === "Performance" ? "See how your saved selections have performed over time." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source connected" : "Football data unavailable"}</div>
           </div>
@@ -294,6 +296,8 @@ export default function Home() {
             </div>
             <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model combines completed results from WorldCup26, OpenFootball and OpenLigaDB where competition coverage overlaps, then removes duplicate match records before modelling. It does not yet include confirmed line-ups, injuries, measured expected-goals data or every bookmaker market. Other sports need their own verified data and sport-specific models before analysis is enabled.</p></div>
           </>}
+
+          {activeNav === "Performance" && <PerformanceHistory />}
 
           {activeNav === "My analysis" && <>
             <div className="section-heading"><div><div className="eyebrow">PERSONAL WORKSPACE</div><h2>Analysis history</h2><p className="betika-subtitle">Saved in this browser only. Up to 30 recent analyses are retained.</p></div></div>
