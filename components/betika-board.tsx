@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Clock3, RefreshCw, ShieldAlert } from "lucide-react";
+import { Clock3, RefreshCw, ShieldAlert, Save } from "lucide-react";
 
 type Market = { key: string; updatedAt: string | null; outcomes: { name: string; price: number }[] };
 type Event = {
@@ -135,6 +135,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   const [refresh, setRefresh] = useState(0);
   const [picksPerSlip, setPicksPerSlip] = useState(5);
   const [models, setModels] = useState<Record<string, any>>({});
+  const [saveMessage, setSaveMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -177,6 +178,29 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
     event.markets.some(market => SUPPORTED_MARKETS.has(market.key) && market.outcomes.filter(outcome => Number.isFinite(outcome.price) && outcome.price > 1).length >= 2)
   ).length, [events]);
   const slips = useMemo(() => buildSlips(events, picksPerSlip, models), [events, picksPerSlip, models]);
+
+  function saveSlipsToHistory() {
+    const capturedAt = new Date().toISOString();
+    const saved = slips.filter(slip => slip.picks.length > 0).map((slip, index) => ({
+      id: capturedAt + "-" + picksPerSlip + "-" + index,
+      name: ["Safe Core", "Balanced", "Jackpot"][index] + " · " + picksPerSlip + " picks",
+      picksPerSlip,
+      capturedAt,
+      picks: slip.picks.map(pick => ({ ...pick, result: "pending" as const }))
+    }));
+    if (!saved.length) {
+      setSaveMessage("No selections are available to save yet.");
+      return;
+    }
+    try {
+      const existing = JSON.parse(window.localStorage.getItem("betwise-selection-history") || "[]");
+      const history = Array.isArray(existing) ? existing : [];
+      window.localStorage.setItem("betwise-selection-history", JSON.stringify([...saved, ...history].slice(0, 100)));
+      setSaveMessage(saved.length + " slip snapshots saved to Performance history.");
+    } catch {
+      setSaveMessage("Could not save history in this browser. Check available storage.");
+    }
+  }
 
   return <section className="betika-section">
     {view === "all" && <>
@@ -235,6 +259,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           <div className="betika-filters" role="group" aria-label="Slip size">
             {[{ label: "3-Pick Safe Core", value: 3 }, { label: "5-Pick Balanced", value: 5 }, { label: "15-Pick Jackpot", value: 15 }].map(option => <button key={option.value} className={picksPerSlip === option.value ? "betika-filter active" : "betika-filter"} onClick={() => setPicksPerSlip(option.value)}>{option.label}</button>)}
           </div>
+          <div className="save-slip-row"><button className="betika-refresh" onClick={saveSlipsToHistory}><Save size={14}/> Save slips to history</button>{saveMessage && <span className="feed-note" role="status">{saveMessage}</span>}</div>
           <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {picksPerSlip * SLIP_COUNT} distinct fixtures.</p>
         </div>
       </div>
