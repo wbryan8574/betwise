@@ -83,7 +83,7 @@ function modelProbabilityFor(event: Event, marketKey: string, selection: string,
 function buildSlips(events: Event[], models: Record<string, any>): Slip[] {
   const candidates: Pick[] = [];
   for (const event of events) {
-    if (!event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
+    if (!event.fresh || !event.commenceTime || new Date(event.commenceTime).getTime() <= Date.now()) continue;
     if (!event.home || !event.away) continue;
     for (const market of event.markets) {
       // Only compare markets whose outcomes form a mutually exclusive result set.
