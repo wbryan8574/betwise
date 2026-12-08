@@ -67,3 +67,78 @@
 .performance-pick-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .performance-pick-actions select{max-width:105px;padding:7px 8px;border:1px solid #35483a;border-radius:6px;background:#122019;color:#dce8dc;font-size:10px}
 @media(max-width:800px){.performance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.performance-pick{align-items:flex-start;flex-direction:column}.performance-pick-actions{width:100%;justify-content:space-between}.performance-pick-actions select{max-width:none;flex:1}}
+
+
+/* Multi-sport Match Centre */
+.match-centre-markets {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--border, rgba(148, 163, 184, .2));
+  border-radius: 14px;
+  background: var(--surface-soft, rgba(148, 163, 184, .06));
+}
+.match-centre-markets-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--muted, #94a3b8);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.match-centre-markets-heading span {
+  color: var(--text-muted, #94a3b8);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.match-centre-market {
+  display: grid;
+  grid-template-columns: minmax(110px, .7fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, .16));
+}
+.match-centre-market > strong {
+  color: var(--text, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.match-centre-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.match-centre-outcomes > span {
+  display: flex;
+  min-width: 88px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, rgba(148, 163, 184, .18));
+  border-radius: 9px;
+  background: var(--surface, rgba(255, 255, 255, .03));
+}
+.match-centre-outcomes small {
+  color: var(--muted, #94a3b8);
+  font-size: 10px;
+}
+.match-centre-outcomes b {
+  color: var(--text, inherit);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .match-centre-market {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .match-centre-outcomes > span {
+    min-width: 78px;
+    flex: 1 1 78px;
+  }
+}
