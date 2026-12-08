@@ -24,7 +24,31 @@ const SLIP_NAMES = ["Safe Core", "Balanced", "Jackpot"] as const;
 const SLIP_COUNT = SLIP_SIZES.length;
 const REQUIRED_DISTINCT_FIXTURES = SLIP_SIZES.reduce((total, size) => total + size, 0);
 const SUPPORTED_MARKETS = new Set(["h2h", "regular_time_h2h", "btts", "draw_no_bet", "half_time", "half_time_full_time"]);
-const LEAGUE_SLUGS: Record<string, string> = { soccer_epl: "eng.1", soccer_germany_bundesliga: "ger.1", soccer_spain_la_liga: "esp.1", soccer_italy_serie_a: "ita.1", soccer_france_ligue_one: "fra.1" };
+const LEAGUE_SLUGS: Record<string, string> = {
+  // Domestic leagues
+  soccer_epl: "eng.1",
+  soccer_germany_bundesliga: "ger.1",
+  soccer_spain_la_liga: "esp.1",
+  soccer_italy_serie_a: "ita.1",
+  soccer_france_ligue_one: "fra.1",
+  soccer_netherlands_eredivisie: "ned.1",
+  soccer_portugal_primeira_liga: "por.1",
+  // UEFA club competitions
+  soccer_uefa_champs_league: "uefa.champions",
+  soccer_uefa_europa_league: "uefa.europa",
+  soccer_uefa_europa_conference_league: "uefa.europa.conf",
+  // National-team and international competitions
+  soccer_fifa_world_cup: "fifa.world",
+  soccer_fifa_world_cup_qualifiers: "fifa.worldq",
+  soccer_fifa_world_cup_qualifiers_europe: "fifa.worldq.uefa",
+  soccer_uefa_nations_league: "uefa.nations",
+  soccer_uefa_european_championship: "uefa.euro",
+  soccer_international_friendly: "fifa.friendly",
+  soccer_copa_america: "conmebol.america",
+  soccer_africa_cup_of_nations: "caf.nations",
+  soccer_afc_asian_cup: "afc.asian.cup",
+  soccer_concacaf_gold_cup: "concacaf.gold"
+};
 const sportFilters = [
   { label: "All", value: "" }, { label: "Football", value: "soccer" },
   { label: "Basketball", value: "basketball" }, { label: "Tennis", value: "tennis" },
