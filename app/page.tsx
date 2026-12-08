@@ -61,7 +61,7 @@ function initials(name: string) {
   return name.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
 }
 
-function localTime(value: string) {
+function marketImpliedProbability(price: number, outcomes: { name: string; price: number }[]) {\n  const total = outcomes.reduce((sum, outcome) => sum + (outcome.price > 1 ? 1 / outcome.price : 0), 0);\n  return total > 0 && price > 1 ? (1 / price) / total : null;\n}\n\nfunction localTime(value: string) {
   if (!value) return "Scheduled";
   return new Intl.DateTimeFormat("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }).format(new Date(value));
 }
@@ -254,7 +254,7 @@ export default function Home() {
           <button className="mobile-menu icon-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20}/></button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{activeNav}</strong></div>
           <div className="top-actions">
-            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source data connected" : "No verified data feed"}</div>
+            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? (sport === "Football" ? "Football data connected" : sport + " markets connected") : sport + " feed unavailable"}</div>
             <button className="icon-button notification" aria-label="Notifications"><Bell size={18}/><i/></button>
             <div className="top-avatar">BW</div>
           </div>
@@ -267,7 +267,7 @@ export default function Home() {
               <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : activeNav === "Performance" ? <>Your <span>track record.</span></> : <>Your <span>analysis.</span></>}</h1>
               <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : activeNav === "Performance" ? "See how your saved selections have performed over time." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
-            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source connected" : "Football data unavailable"}</div>
+            <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? (sport === "Football" ? "Football data connected" : sport + " markets connected") : sport + " data unavailable"}</div>
           </div>
 
           {activeNav === "Overview" && <>
@@ -275,7 +275,7 @@ export default function Home() {
               {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
             </div>
             <div className="insight-grid">
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified football fixtures and results returned for the next seven days." : "Fixtures are loaded from WorldCup26 when verified competition data is available."}</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified football fixtures and results returned for the next seven days." : "Fixtures and bookmaker markets are shown only when returned by a connected provider with a valid timestamp."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Multiple sources connected" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
             </div>
@@ -304,11 +304,11 @@ export default function Home() {
               </div>
             </div>
             <div className="fixture-list">
-              {loading ? <div className="empty-state"><div className="loader"/><p>Loading " + sport.toLowerCase() + " fixtures and markets…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
+              {loading ? <div className="empty-state"><div className="loader"/><p>Loading {sport.toLowerCase()} fixtures and markets…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
                 <div className="fixture-league"><span className="league-symbol">{fixture.country.slice(0, 1)}</span><span>{fixture.league}</span><span className="league-country">{fixture.country}</span></div>
                 <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{localTime(fixture.date)}<small>START TIME</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
                 <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{fixture.verification === "cross-checked" ? "Fixture cross-checked" : fixture.verification === "bookmaker-feed" ? "Fixture and markets supplied by bookmaker feed" : fixture.verification === "source-conflict" ? "Source disagreement detected" : "Fixture data retrieved"}</strong><small>{fixture.sources?.join(" + ") || "Source not reported"}{fixture.dataWarning ? " · " + fixture.dataWarning : ""}</small></div></div>
-                {fixture.markets?.length ? <div className="match-centre-markets"><div className="match-centre-markets-heading">AVAILABLE BETIKA MARKETS <span>{fixture.bookmaker || "OddsRelay"}</span></div>{fixture.markets.slice(0, 6).map(market => <div className="match-centre-market" key={market.key}><strong>{market.key.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())}</strong><div className="match-centre-outcomes">{market.outcomes.slice(0, 6).map(outcome => <span key={outcome.name}><small>{outcome.name}</small><b>{outcome.price.toFixed(2)}</b></span>)}</div></div>)}</div> : <p className="feed-note">Fixture verified. Betika markets are not currently available for this event.</p>}
+                {fixture.markets?.length ? <div className="match-centre-markets"><div className="match-centre-markets-heading">AVAILABLE BETIKA MARKETS <span>{fixture.bookmaker || "OddsRelay"}</span></div>{fixture.markets.slice(0, 6).map(market => <div className="match-centre-market" key={market.key}><strong>{market.key.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())}</strong><div className="match-centre-outcomes">{market.outcomes.slice(0, 6).map(outcome => <span key={outcome.name}><small>{outcome.name}</small><b>{outcome.price.toFixed(2)}</b><small>{marketImpliedProbability(outcome.price, market.outcomes) === null ? "Probability unavailable" : (marketImpliedProbability(outcome.price, market.outcomes)! * 100).toFixed(1) + "% implied"}</small></span>)}</div></div>)}</div> : <p className="feed-note">Fixture verified. Betika markets are not currently available for this event.</p>}
                 {sport === "Football" && fixture.leagueSlug ? <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse football history <span>↗</span></button> : <span className="feed-note">Sport-specific analysis is not enabled for this data source yet.</span>}
               </article>) : <div className="empty-state"><Search size={22}/><p>{search ? "No fixtures match this search." : "No upcoming " + sport.toLowerCase() + " fixtures with fresh bookmaker markets were returned."}</p><small>Only events with a verified start time and fresh market data are displayed.</small></div>}
             </div>
