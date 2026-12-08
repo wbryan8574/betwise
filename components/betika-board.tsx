@@ -150,7 +150,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
         return data;
       })
       .then((data) => { if (active) setFeed(data); })
-      .catch((error) => { if (active) setFeed({ configured: false, message: error instanceof Error ? error.message : "Could not load Betika prices." }); })
+      .catch((error) => { if (active) setFeed({ configured: false, message: error instanceof Error ? error.message : "Could not check the direct Betika connection." }); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [sport, refresh]);
@@ -210,7 +210,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       <div>
         <div className="eyebrow">BOOKMAKER FEED · KENYA</div>
         <h2>Betika sportsbook <span className="live-pill">BETIKA KE PRICES</span></h2>
-        <p className="betika-subtitle">Fixtures and available market prices sourced from OddsRelay, not an official Betika API.</p>
+        <p className="betika-subtitle">Direct Betika odds are pending an authorised API or data-feed connection. BetWise does not scrape the sportsbook.</p>
       </div>
       <button className="betika-refresh" onClick={() => setRefresh(value => value + 1)} disabled={loading}>
         <RefreshCw size={14} className={loading ? "spin-icon" : ""}/> Refresh
@@ -219,7 +219,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
     <div className="betika-filters">
       {sportFilters.map(item => <button key={item.value} className={sport === item.value ? "betika-filter active" : "betika-filter"} onClick={() => setSport(item.value)}>{item.label}</button>)}
     </div>
-    {loading ? <div className="empty-state"><div className="loader"/><p>Loading Betika Kenya prices…</p></div> :
+    {loading ? <div className="empty-state"><div className="loader"/><p>Checking the authorised Betika connection…</p></div> :
       events.length ? <div className="betika-events">
         {events.map(event => <article className="betika-event" key={event.id}>
           <div className="betika-event-top">
@@ -246,7 +246,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
         </article>)}
       </div> : <div className="betika-empty">
         <strong>{feed?.configured ? "No Betika prices available" : "Connect Betika odds"}</strong>
-        <p>{feed?.message || "Add your OddsRelay API key to load the Betika Kenya sportsbook feed."}</p>
+        <p>{feed?.message || "BetWise is waiting for Betika to authorise a direct odds feed. Slips remain disabled until verified prices are available."}</p>
         {feed?.code ? <small>Provider code: {feed.code}</small> : null}
       </div>
     }
@@ -294,7 +294,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       <p className="slip-caveat"><ShieldAlert size={15}/> Model edges are shown only when the goals model reports moderate evidence, and they remain estimates rather than guaranteed value. Limited-evidence forecasts are not used to claim an edge. Positive edges rank ahead of other candidates; selections without a positive supported edge fall back to normalized market probability. Confirm every fixture and price in Betika before placing a bet.</p>
     </section>
     {view === "all" && <div className="betika-disclaimer">
-      <span>Data source: OddsRelay · Bookmaker: Betika Kenya</span>
+      <span>Data source: Direct Betika feed · Bookmaker: Betika Kenya</span>
       <span>Prices can change. Confirm every selection in the Betika app before placing a bet.</span>
     </div>}
   </section>;
