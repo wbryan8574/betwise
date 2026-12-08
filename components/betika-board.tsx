@@ -205,8 +205,8 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
     const capturedAt = new Date().toISOString();
     const saved = slips.map((slip, index) => ({
       id: capturedAt + "-" + SLIP_SIZES[index] + "-" + index,
-      name: SLIP_NAMES[index] + " · " + slipSizes[index] + " picks",
-      picksPerSlip: slipSizes[index],
+      name: SLIP_NAMES[index] + " · " + SLIP_SIZES[index] + " picks",
+      picksPerSlip: SLIP_SIZES[index],
       capturedAt,
       picks: slip.picks.map(pick => ({ ...pick, result: "pending" as const }))
     }));
@@ -279,10 +279,10 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           <h2>{view === "selections" ? "Your three selection slips" : "Generated selections"}</h2>
           <p className="betika-subtitle">Three separate slips. Each fixture can appear only once across the full set.</p>
           <div className="betika-filters" aria-label="Slip sizes">
-            {slipSizes.map((size, index) => <span key={size} className="betika-filter active">{size}-Pick {slipNames[index]}</span>)}
+            {SLIP_SIZES.map((size, index) => <span key={size} className="betika-filter active">{size}-Pick {SLIP_NAMES[index]}</span>)}
           </div>
           <div className="save-slip-row"><button className="betika-refresh" onClick={saveSlipsToHistory} disabled={!canSaveSlips}><Save size={14}/> Save complete slips to history</button>{saveMessage && <span className="feed-note" role="status">{saveMessage}</span>}</div>
-          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {slipSizes.reduce((total, size) => total + size, 0)} distinct fixtures.</p>
+          <p className="betika-subtitle">{eligibleFixtureCount} eligible upcoming fixtures. {Object.keys(models).length} fixtures have a supported model estimate. Three complete slips require {SLIP_SIZES.reduce((total, size) => total + size, 0)} distinct fixtures.</p>
         </div>
       </div>
       {!feed?.configured || !events.length ? <div className="betika-empty">
@@ -291,7 +291,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       </div> : <div className="slip-grid">
         {slips.map((slip, index) => <article className="slip-card" key={index}>
           <div className="slip-card-head">
-            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? slipSizes[index] + " selections assembled" : "Insufficient verified selections"}</h3></div>
+            <div><span className="betika-sport">SELECTIONS {index + 1}</span><h3>{slip.complete ? SLIP_SIZES[index] + " selections assembled" : "Insufficient verified selections"}</h3></div>
             
           </div>
           {slip.picks.length ? <div className="slip-picks">
@@ -307,7 +307,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
             <span>{slip.picks.length} selections</span>
           </div>
           <div className={slip.complete ? "slip-status complete" : "slip-status incomplete"}>
-            {slip.complete ? slipSizes[index] + "-selection slip ready for review" : "PASS · Fewer than " + slipSizes[index] + " verified selections"}
+            {slip.complete ? SLIP_SIZES[index] + "-selection slip ready for review" : "PASS · Fewer than " + SLIP_SIZES[index] + " verified selections"}
           </div>
         </article>)}
       </div>}
