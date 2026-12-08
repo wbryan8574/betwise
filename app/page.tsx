@@ -53,7 +53,7 @@ type MatchAnalysis = {
 const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
 const sportProviderKeys: Record<string, string> = { Football: "soccer", Basketball: "basketball", Tennis: "tennis", Cricket: "cricket", Rugby: "rugby_union", Hockey: "ice_hockey" };
 function fixtureKey(home: string, away: string) {
-  const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "").replace(/(footballclub|soccerclub|club|fc|afc|cf|sc|ac)$/g, "");
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/(footballclub|soccerclub|club|fc|afc|cf|sc|ac)$/g, "");
   return normalize(home) + "|" + normalize(away);
 }
 
@@ -275,9 +275,9 @@ export default function Home() {
               {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
             </div>
             <div className="insight-grid">
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified football fixtures and results returned for the next seven days." : "Fixtures and bookmaker markets are shown only when returned by a connected provider with a valid timestamp."}</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified " + sport.toLowerCase() + " fixtures and available markets returned for the next seven days." : "Fixtures and bookmaker markets are shown only when returned by a connected provider with a valid timestamp."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
-              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Multiple sources connected" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
+              <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><ShieldCheck size={19}/></div><span>DATA QUALITY</span></div><h3>{connected ? "Provider data available" : "No verified feed"}</h3><p>BetWise uses stored competition data and does not invent missing results.</p></div>
             </div>
             <section className="hero-panel">
               <div className="hero-content">
