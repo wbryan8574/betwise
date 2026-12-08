@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 // Betika's published terms restrict automated scraping/data mining and
 // commercial reuse without a licence. Keep this endpoint fail-closed until
 // Betika supplies an authorised direct API/feed for this application.
-export async function GET(_request: NextRequest) {
+export async function GET() {
   return NextResponse.json({
     configured: false,
     provider: "Betika Kenya",
