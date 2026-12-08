@@ -61,7 +61,12 @@ function initials(name: string) {
   return name.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
 }
 
-function marketImpliedProbability(price: number, outcomes: { name: string; price: number }[]) {\n  const total = outcomes.reduce((sum, outcome) => sum + (outcome.price > 1 ? 1 / outcome.price : 0), 0);\n  return total > 0 && price > 1 ? (1 / price) / total : null;\n}\n\nfunction localTime(value: string) {
+function marketImpliedProbability(price: number, outcomes: { name: string; price: number }[]) {
+  const total = outcomes.reduce((sum, outcome) => sum + (outcome.price > 1 ? 1 / outcome.price : 0), 0);
+  return total > 0 && price > 1 ? (1 / price) / total : null;
+}
+
+function localTime(value: string) {
   if (!value) return "Scheduled";
   return new Intl.DateTimeFormat("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }).format(new Date(value));
 }
