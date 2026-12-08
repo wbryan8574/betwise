@@ -164,7 +164,7 @@ export default function Home() {
         sport,
         markets: Array.isArray(event.markets) ? event.markets : [],
         bookmaker: event.bookmaker || "Betika Kenya",
-        sources: ["OddsRelay", "Betika Kenya"],
+        sources: ["Betika Kenya"],
         verification: "bookmaker-feed"
       }));
 
@@ -192,15 +192,15 @@ export default function Home() {
             : verifiedCount
               ? "Football fixtures verified by " + (Array.isArray(footballData?.sources) ? footballData.sources.join(", ") : "the connected football feed") + ". Betika markets are not currently available."
               : marketCount
-                ? "Football fixture feed unavailable. Showing " + marketCount + " upcoming fixtures returned with fresh Betika Kenya markets from OddsRelay."
+                ? "Football fixture feed unavailable. Showing " + marketCount + " upcoming fixtures returned with fresh Betika Kenya markets from Betika Kenya."
                 : footballData?.message || oddsData?.message || (oddsResult.status === "rejected" ? "Could not reach the football and bookmaker feeds." : "No verified football fixtures or fresh Betika markets were returned for the next seven days.")
         );
       } else {
         setFixtures(oddsFixtures);
         setConnected(oddsFixtures.length > 0);
         setMessage(oddsFixtures.length
-          ? oddsFixtures.length + " upcoming " + sport.toLowerCase() + " fixtures with fresh Betika Kenya markets from OddsRelay. Markets are shown only when their provider timestamps are within five minutes."
-          : oddsData?.message || (oddsResult.status === "rejected" ? "Could not reach the OddsRelay market feed." : "No upcoming " + sport.toLowerCase() + " fixtures with fresh Betika Kenya markets were returned for the next seven days. This does not mean the sport has no scheduled events."));
+          ? oddsFixtures.length + " upcoming " + sport.toLowerCase() + " fixtures with fresh Betika Kenya markets from the direct Betika feed. Markets are shown only when their provider timestamps are within five minutes."
+          : oddsData?.message || (oddsResult.status === "rejected" ? "Could not reach the direct Betika feed." : "No upcoming " + sport.toLowerCase() + " fixtures with fresh Betika Kenya markets were returned for the next seven days. This does not mean the sport has no scheduled events."));
       }
     }).catch(error => {
       if (!alive) return;
@@ -313,7 +313,7 @@ export default function Home() {
                 <div className="fixture-league"><span className="league-symbol">{fixture.country.slice(0, 1)}</span><span>{fixture.league}</span><span className="league-country">{fixture.country}</span></div>
                 <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{localTime(fixture.date)}<small>START TIME</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
                 <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{fixture.verification === "cross-checked" ? "Fixture cross-checked" : fixture.verification === "bookmaker-feed" ? "Fixture and markets supplied by bookmaker feed" : fixture.verification === "source-conflict" ? "Source disagreement detected" : "Fixture data retrieved"}</strong><small>{fixture.sources?.join(" + ") || "Source not reported"}{fixture.dataWarning ? " · " + fixture.dataWarning : ""}</small></div></div>
-                {fixture.markets?.length ? <div className="match-centre-markets"><div className="match-centre-markets-heading">AVAILABLE BETIKA MARKETS <span>{fixture.bookmaker || "OddsRelay"}</span></div>{fixture.markets.slice(0, 6).map(market => <div className="match-centre-market" key={market.key}><strong>{market.key.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())}</strong><div className="match-centre-outcomes">{market.outcomes.slice(0, 6).map(outcome => <span key={outcome.name}><small>{outcome.name}</small><b>{outcome.price.toFixed(2)}</b><small>{marketImpliedProbability(outcome.price, market.outcomes) === null ? "Probability unavailable" : (marketImpliedProbability(outcome.price, market.outcomes)! * 100).toFixed(1) + "% implied"}</small></span>)}</div></div>)}</div> : <p className="feed-note">Fixture verified. Betika markets are not currently available for this event.</p>}
+                {fixture.markets?.length ? <div className="match-centre-markets"><div className="match-centre-markets-heading">AVAILABLE BETIKA MARKETS <span>{fixture.bookmaker || "Betika Kenya"}</span></div>{fixture.markets.slice(0, 6).map(market => <div className="match-centre-market" key={market.key}><strong>{market.key.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())}</strong><div className="match-centre-outcomes">{market.outcomes.slice(0, 6).map(outcome => <span key={outcome.name}><small>{outcome.name}</small><b>{outcome.price.toFixed(2)}</b><small>{marketImpliedProbability(outcome.price, market.outcomes) === null ? "Probability unavailable" : (marketImpliedProbability(outcome.price, market.outcomes)! * 100).toFixed(1) + "% implied"}</small></span>)}</div></div>)}</div> : <p className="feed-note">Fixture verified. Betika markets are not currently available for this event.</p>}
                 {sport === "Football" && fixture.leagueSlug ? <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse football history <span>↗</span></button> : <span className="feed-note">Sport-specific analysis is not enabled for this data source yet.</span>}
               </article>) : <div className="empty-state"><Search size={22}/><p>{search ? "No fixtures match this search." : "No upcoming " + sport.toLowerCase() + " fixtures with fresh bookmaker markets were returned."}</p><small>Only events with a verified start time and fresh market data are displayed.</small></div>}
             </div>
@@ -344,7 +344,7 @@ export default function Home() {
                 ["WorldCup26 Football API","Primary public fixture and completed-score feed. Coverage depends on its current competition catalogue.","https://worldcup26.ir/football-api","Fixture and results data"],
                 ["OpenFootball","Independent, community-maintained football results used as a historical cross-check. Not a live odds or confirmed lineup feed.","https://github.com/openfootball/football.json","Historical results"],
                 ["OpenLigaDB","Additional German Bundesliga fixture and result records. Used only for relevant German competition analysis.","https://www.openligadb.de/","Bundesliga results"],
-                ["OddsRelay · Betika Kenya","Connected bookmaker-market feed for available Betika Kenya prices. Prices can change and are not official Betika API data.","","Connected · bookmaker markets"],
+                ["Betika Kenya · direct feed","Not connected. BetWise is waiting for an authorised Betika API or data-feed agreement. Automated scraping and undocumented endpoints are not used.","https://www.betika.com/en-ke/","Pending authorisation"],
                 ["Soccer Data API","Candidate integration, not connected. Its documented endpoints cover line-ups, injuries, suspensions, xG and match events, but require an API key and league-by-league coverage checks.","https://soccer-data.co/docs/introduction","Candidate · API key required"],
                 ["Open-Meteo","Candidate integration, not connected. Could add venue-weather context after reliable stadium coordinates are available. Free access is for non-commercial use and requires attribution.","https://open-meteo.com/en/docs","Candidate · venue coordinates required"]
               ].map(([name,description,url,role]) => <article className="fixture-card" key={name}><div className="fixture-league"><strong>{name}</strong><span className="league-country">{role}</span></div><p>{description}</p>{url ? <a className="text-button" href={url} target="_blank" rel="noreferrer">Open source ↗</a> : <span className="feed-note">Connected through the configured server-side feed</span>}</article>)}
