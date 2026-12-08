@@ -245,7 +245,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
           </div>
         </article>)}
       </div> : <div className="betika-empty">
-        <strong>{feed?.configured ? "No Betika prices available" : "Connect Betika odds"}</strong>
+        <strong>{feed?.configured ? "No Betika prices available" : "Direct Betika feed pending authorisation"}</strong>
         <p>{feed?.message || "BetWise is waiting for Betika to authorise a direct odds feed. Slips remain disabled until verified prices are available."}</p>
         {feed?.code ? <small>Provider code: {feed.code}</small> : null}
       </div>
