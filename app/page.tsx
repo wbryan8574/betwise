@@ -26,6 +26,9 @@ type Fixture = {
   sources?: string[];
   verification?: string;
   dataWarning?: string;
+  markets?: { key: string; updatedAt: string | null; outcomes: { name: string; price: number }[] }[];
+  bookmaker?: string;
+  sport?: string;
 };
 
 type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
@@ -48,6 +51,11 @@ type MatchAnalysis = {
 };
 
 const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
+const sportProviderKeys: Record<string, string> = { Football: "soccer", Basketball: "basketball", Tennis: "tennis", Cricket: "cricket", Rugby: "rugby_union", Hockey: "ice_hockey" };
+function fixtureKey(home: string, away: string) {
+  const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "").replace(/(footballclub|soccerclub|club|fc|afc|cf|sc|ac)$/g, "");
+  return normalize(home) + "|" + normalize(away);
+}
 
 function initials(name: string) {
   return name.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
@@ -109,40 +117,92 @@ export default function Home() {
   }
 
   useEffect(() => {
-    if (sport !== "Football") {
-      setConnected(false);
-      setLoading(false);
-      setFixtures([]);
-      setMessage(sport + " fixture data is not connected yet. Betika market availability is shown on the Selections page.");
-      return;
-    }
     let alive = true;
     setLoading(true);
-    fetch("/api/fixtures", { cache: "no-store" })
+    setFixtures([]);
+    const providerSport = sportProviderKeys[sport] || "soccer";
+    const oddsRequest = fetch("/api/betika?sport=" + encodeURIComponent(providerSport), { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "The football data provider is unavailable.");
+        if (!response.ok && !data.message) throw new Error(data.message || "The Betika market feed is unavailable.");
         return data;
-      })
-      .then(data => {
-        if (!alive) return;
-        const hasLiveProviderData = Boolean(data.configured && (data.provider === "WorldCup26" || data.provider === "Multi-source") && Array.isArray(data.fixtures));
-        setConnected(hasLiveProviderData);
-        if (hasLiveProviderData) {
-          setFixtures(data.fixtures);
-          setMessage(data.fixtures.length ? "Multi-source · " + (data.count ?? data.fixtures.length) + " fixtures returned for " + (data.date || "today") + ". Sources: " + (Array.isArray(data.sources) ? data.sources.join(", ") : "WorldCup26") : "WorldCup26 is connected, but no fixtures were returned for this date window.");
-        } else {
-          setFixtures([]);
-          setMessage(data.message || "No verified football fixtures are currently available from WorldCup26.");
-        }
-      })
-      .catch(error => {
-        if (!alive) return;
-        setConnected(false);
-        setFixtures([]);
-        setMessage(error instanceof Error ? error.message : "Unable to load verified football fixtures.");
-      })
-      .finally(() => alive && setLoading(false));
+      });
+    const footballRequest = sport === "Football"
+      ? fetch("/api/fixtures", { cache: "no-store" }).then(async response => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || "The football fixture feed is unavailable.");
+          return data;
+        })
+      : Promise.resolve(null);
+
+    Promise.allSettled([oddsRequest, footballRequest]).then(([oddsResult, footballResult]) => {
+      if (!alive) return;
+      const oddsData = oddsResult.status === "fulfilled" ? oddsResult.value : null;
+      const oddsEvents = Array.isArray(oddsData?.events) ? oddsData.events : [];
+      const now = Date.now();
+      const weekAhead = now + 7 * 24 * 60 * 60 * 1000;
+      const upcomingOdds = oddsEvents.filter((event: any) => {
+        const kickoff = new Date(event.commenceTime || "").getTime();
+        return Number.isFinite(kickoff) && kickoff > now && kickoff <= weekAhead;
+      });
+      const oddsFixtures: Fixture[] = upcomingOdds.map((event: any) => ({
+        id: String(event.id),
+        date: String(event.commenceTime),
+        status: "NS",
+        elapsed: null,
+        league: String(event.sport || sport),
+        country: "Betika Kenya",
+        home: String(event.home || "Home"),
+        away: String(event.away || "Away"),
+        homeGoals: null,
+        awayGoals: null,
+        sport,
+        markets: Array.isArray(event.markets) ? event.markets : [],
+        bookmaker: event.bookmaker || "Betika Kenya",
+        sources: ["OddsRelay", "Betika Kenya"],
+        verification: "bookmaker-feed"
+      }));
+
+      if (sport === "Football") {
+        const footballData = footballResult?.status === "fulfilled" ? footballResult.value : null;
+        const verified = Array.isArray(footballData?.fixtures) ? footballData.fixtures.filter((fixture: Fixture) => {
+          const kickoff = new Date(fixture.date || "").getTime();
+          return Number.isFinite(kickoff) && kickoff > now && kickoff <= weekAhead;
+        }) : [];
+        const marketByFixture = new Map(oddsFixtures.map(fixture => [fixtureKey(fixture.home, fixture.away), fixture]));
+        const merged: Fixture[] = verified.map((fixture: Fixture) => {
+          const marketFixture = marketByFixture.get(fixtureKey(fixture.home, fixture.away));
+          return { ...fixture, sport: "Football", markets: marketFixture?.markets || [], bookmaker: marketFixture?.bookmaker, sources: Array.from(new Set([...(fixture.sources || []), ...(marketFixture?.sources || [])])) };
+        });
+        const verifiedKeys = new Set(verified.map((fixture: Fixture) => fixtureKey(fixture.home, fixture.away)));
+        const marketOnly = oddsFixtures.filter(fixture => !verifiedKeys.has(fixtureKey(fixture.home, fixture.away)));
+        const allFixtures = [...merged, ...marketOnly].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        setFixtures(allFixtures);
+        setConnected(allFixtures.length > 0);
+        const verifiedCount = verified.length;
+        const marketCount = oddsFixtures.length;
+        setMessage(
+          verifiedCount && marketCount
+            ? verifiedCount + " verified football fixtures; Betika markets matched where available. Additional unmatched bookmaker fixtures are labelled separately."
+            : verifiedCount
+              ? "Football fixtures verified by " + (Array.isArray(footballData?.sources) ? footballData.sources.join(", ") : "the connected football feed") + ". Betika markets are not currently available."
+              : marketCount
+                ? "Football fixture feed unavailable. Showing " + marketCount + " upcoming fixtures returned with fresh Betika Kenya markets from OddsRelay."
+                : footballData?.message || oddsData?.message || (oddsResult.status === "rejected" ? "Could not reach the football and bookmaker feeds." : "No verified football fixtures or fresh Betika markets were returned for the next seven days.")
+        );
+      } else {
+        setFixtures(oddsFixtures);
+        setConnected(oddsFixtures.length > 0);
+        setMessage(oddsFixtures.length
+          ? oddsFixtures.length + " upcoming " + sport.toLowerCase() + " fixtures with fresh Betika Kenya markets from OddsRelay. Markets are shown only when their provider timestamps are within five minutes."
+          : oddsData?.message || (oddsResult.status === "rejected" ? "Could not reach the OddsRelay market feed." : "No upcoming " + sport.toLowerCase() + " fixtures with fresh Betika Kenya markets were returned for the next seven days. This does not mean the sport has no scheduled events."));
+      }
+    }).catch(error => {
+      if (!alive) return;
+      setConnected(false);
+      setFixtures([]);
+      setMessage(error instanceof Error ? error.message : "Unable to load verified sports data.");
+    }).finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [sport, fixtureRefresh]);
 
@@ -235,21 +295,22 @@ export default function Home() {
 
           {activeNav === "Match centre" && <>
             <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
-            <div className="section-heading"><div><div className="eyebrow">FIXTURE DATA</div><h2>Upcoming fixtures · next 7 days <span className="live-pill">{connected ? "WORLD CUP 26 DATA" : "DATA UNAVAILABLE"}</span></h2></div></div>
+            <div className="section-heading"><div><div className="eyebrow">MULTI-SPORT FIXTURE DATA</div><h2>{sport} · upcoming fixtures <span className="live-pill">{connected ? (sport === "Football" ? "VERIFIED + MARKETS" : "BETIKA MARKETS") : "FEED UNAVAILABLE"}</span></h2><p className="betika-subtitle">Next seven days · times shown in East Africa Time (Nairobi)</p></div></div>
             <div className="fixture-toolbar">
-              <div className="feed-note"><span className="status-dot"/>{connected ? "WorldCup26 + OpenLigaDB fixtures; OpenFootball history cross-check" : "Verified football feed unavailable"}</div>
+              <div className="feed-note"><span className="status-dot"/>{connected ? message : sport + " data feed currently unavailable"}</div>
               <div className="fixture-actions">
-                <div className="search-box"><Search size={16}/><input placeholder="Search teams or leagues" value={search} onChange={e => setSearch(e.target.value)}/></div>
+                <div className="search-box"><Search size={16}/><input placeholder={"Search " + sport.toLowerCase() + " teams or competitions"} value={search} onChange={e => setSearch(e.target.value)}/></div>
                 <button className="analyse-button" onClick={() => setFixtureRefresh(value => value + 1)} disabled={loading}>{loading ? "Refreshing…" : "Refresh"} <span>↻</span></button>
               </div>
             </div>
             <div className="fixture-list">
-              {loading ? <div className="empty-state"><div className="loader"/><p>Loading match data…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
+              {loading ? <div className="empty-state"><div className="loader"/><p>Loading " + sport.toLowerCase() + " fixtures and markets…</p></div> : visibleFixtures.length ? visibleFixtures.map(fixture => <article className="fixture-card" key={fixture.id}>
                 <div className="fixture-league"><span className="league-symbol">{fixture.country.slice(0, 1)}</span><span>{fixture.league}</span><span className="league-country">{fixture.country}</span></div>
-                <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{fixture.status === "NS" ? localTime(fixture.date) : fixture.status === "LIVE" || fixture.status === "1H" || fixture.status === "2H" ? <><i className="live-dot"/>{fixture.elapsed ?? ""}&apos;</> : `${fixture.homeGoals ?? 0} : ${fixture.awayGoals ?? 0}`}<small>{fixture.status === "NS" ? "KICK-OFF" : fixture.status}</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
-                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{fixture.verification === "source-conflict" ? "Source disagreement detected" : fixture.verification === "cross-checked" ? "Fixture cross-checked" : connected ? "Analysis requires history check" : "Analysis requires verified history"}</strong><small>{fixture.sources?.join(" + ") || "Source not reported"}{fixture.dataWarning ? " · " + fixture.dataWarning : ""}</small></div></div>
-                <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse <span>↗</span></button>
-              </article>) : <div className="empty-state"><Search size={22}/><p>No fixtures match this search.</p></div>}
+                <div className="teams"><div className="team"><div className="team-badge">{fixture.homeLogo ? <img src={fixture.homeLogo} alt="" /> : initials(fixture.home)}</div><strong>{fixture.home}</strong></div><div className="match-time">{localTime(fixture.date)}<small>START TIME</small></div><div className="team team-away"><strong>{fixture.away}</strong><div className="team-badge">{fixture.awayLogo ? <img src={fixture.awayLogo} alt="" /> : initials(fixture.away)}</div></div></div>
+                <div className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{fixture.verification === "cross-checked" ? "Fixture cross-checked" : fixture.verification === "bookmaker-feed" ? "Fixture and markets supplied by bookmaker feed" : fixture.verification === "source-conflict" ? "Source disagreement detected" : "Fixture data retrieved"}</strong><small>{fixture.sources?.join(" + ") || "Source not reported"}{fixture.dataWarning ? " · " + fixture.dataWarning : ""}</small></div></div>
+                {fixture.markets?.length ? <div className="match-centre-markets"><div className="match-centre-markets-heading">AVAILABLE BETIKA MARKETS <span>{fixture.bookmaker || "OddsRelay"}</span></div>{fixture.markets.slice(0, 6).map(market => <div className="match-centre-market" key={market.key}><strong>{market.key.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())}</strong><div className="match-centre-outcomes">{market.outcomes.slice(0, 6).map(outcome => <span key={outcome.name}><small>{outcome.name}</small><b>{outcome.price.toFixed(2)}</b></span>)}</div></div>)}</div> : <p className="feed-note">Fixture verified. Betika markets are not currently available for this event.</p>}
+                {sport === "Football" && fixture.leagueSlug ? <button className="analyse-button" onClick={() => analyzeFixture(fixture)}>Analyse football history <span>↗</span></button> : <span className="feed-note">Sport-specific analysis is not enabled for this data source yet.</span>}
+              </article>) : <div className="empty-state"><Search size={22}/><p>{search ? "No fixtures match this search." : "No upcoming " + sport.toLowerCase() + " fixtures with fresh bookmaker markets were returned."}</p><small>Only events with a verified start time and fresh market data are displayed.</small></div>}
             </div>
             <p className="feed-note"><span className="status-dot"/>{message}</p>
           </>}
@@ -259,7 +320,7 @@ export default function Home() {
               <div>
                 <div className="eyebrow">BETWISE SELECTIONS</div>
                 <h2>Three separate slips</h2>
-                <p className="betika-subtitle">Each slip contains up to 15 selections. No odds are displayed. Incomplete slips are clearly marked PASS rather than padded with unverified picks.</p>
+                <p className="betika-subtitle">Safe Core has 5 selections, Balanced has 7 and Jackpot has 10. Each fixture can appear only once across all three slips. Incomplete slips are marked PASS rather than padded with unverified picks.</p>
               </div>
             </div>
             <BetikaBoard view="selections" />
