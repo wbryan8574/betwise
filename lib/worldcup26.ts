@@ -148,9 +148,9 @@ export function canonicalTeamName(value: string): string {
 export function openFootballSample(
   matches: any[],
   requestedTeam: string
-): { date: number; goalsFor: number; goalsAgainst: number }[] {
+): { date: number; goalsFor: number; goalsAgainst: number; venue: "home" | "away" }[] {
   const wanted = canonicalTeamName(requestedTeam);
-  const samples: { date: number; goalsFor: number; goalsAgainst: number }[] = [];
+  const samples: { date: number; goalsFor: number; goalsAgainst: number; venue: "home" | "away" }[] = [];
   for (const match of matches) {
     const home = String(match?.team1 ?? "");
     const away = String(match?.team2 ?? "");
@@ -167,7 +167,8 @@ export function openFootballSample(
     samples.push({
       date: timestamp,
       goalsFor: isHome ? homeGoals : awayGoals,
-      goalsAgainst: isHome ? awayGoals : homeGoals
+      goalsAgainst: isHome ? awayGoals : homeGoals,
+      venue: isHome ? "home" : "away"
     });
   }
   return samples.sort((a, b) => b.date - a.date);

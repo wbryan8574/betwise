@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import BetikaBoard from "@/components/betika-board";
+import PerformanceHistory from "@/components/performance-history";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, CalendarDays, Check,
   ChevronDown, CircleHelp, Clock3, Compass, Flame, Gauge, LayoutDashboard,
@@ -29,6 +30,13 @@ type Fixture = {
 
 type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
 
+type SourceEvidence = {
+  fetchedRecords: Record<string, number>;
+  usableUniqueMatches: number;
+  corroboratedRecords: number;
+  conflictingRecords: number;
+  latestMatchDate: string | null;
+};
 type MatchAnalysis = {
   sampleSize: { home: number; away: number };
   expectedGoals: { home: number; away: number };
@@ -36,6 +44,7 @@ type MatchAnalysis = {
   confidence: string;
   limitations: string[];
   sources?: string[];
+  sourceEvidence?: { home: SourceEvidence; away: SourceEvidence };
 };
 
 const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
@@ -156,7 +165,8 @@ export default function Home() {
             { name: "Match centre", icon: Trophy },
             { name: "Selection", icon: Check },
             { name: "Discover", icon: Compass },
-            { name: "My analysis", icon: Activity }
+            { name: "My analysis", icon: Activity },
+            { name: "Performance", icon: Trophy }
           ].map(item => {
             const Icon = item.icon;
             return <button key={item.name} className={activeNav === item.name ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav(item.name); setMobileMenu(false); }}>
@@ -194,8 +204,8 @@ export default function Home() {
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
-              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : activeNav === "Performance" ? <>Your <span>track record.</span></> : <>Your <span>analysis.</span></>}</h1>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : activeNav === "Performance" ? "See how your saved selections have performed over time." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Multi-source connected" : "Football data unavailable"}</div>
           </div>
@@ -262,6 +272,18 @@ export default function Home() {
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>02 / RISK CONTEXT</span></div><h3>Check what can change</h3><p>Line-ups, injuries, schedule congestion, weather and small samples can make a forecast less reliable.</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon violet"><Clock3 size={19}/></div><span>03 / DATA FRESHNESS</span></div><h3>Check the timestamp</h3><p>Old or missing data should reduce confidence. Always verify fixtures and market availability with the bookmaker.</p></div>
             </div>
+            <div className="section-heading lower-heading"><div><div className="eyebrow">RESEARCH SOURCES & ROADMAP</div><h2>Evidence, not just predictions</h2><p className="betika-subtitle">Connected sources are distinguished from candidate integrations. BetWise must never present a source as live until its data has actually been retrieved and checked.</p></div></div>
+            <div className="fixture-list">
+              {[
+                ["WorldCup26 Football API","Primary public fixture and completed-score feed. Coverage depends on its current competition catalogue.","https://worldcup26.ir/football-api","Fixture and results data"],
+                ["OpenFootball","Independent, community-maintained football results used as a historical cross-check. Not a live odds or confirmed lineup feed.","https://github.com/openfootball/football.json","Historical results"],
+                ["OpenLigaDB","Additional German Bundesliga fixture and result records. Used only for relevant German competition analysis.","https://www.openligadb.de/","Bundesliga results"],
+                ["OddsRelay · Betika Kenya","Connected bookmaker-market feed for available Betika Kenya prices. Prices can change and are not official Betika API data.","","Connected · bookmaker markets"],
+                ["Soccer Data API","Candidate integration, not connected. Its documented endpoints cover line-ups, injuries, suspensions, xG and match events, but require an API key and league-by-league coverage checks.","https://soccer-data.co/docs/introduction","Candidate · API key required"],
+                ["Open-Meteo","Candidate integration, not connected. Could add venue-weather context after reliable stadium coordinates are available. Free access is for non-commercial use and requires attribution.","https://open-meteo.com/en/docs","Candidate · venue coordinates required"]
+              ].map(([name,description,url,role]) => <article className="fixture-card" key={name}><div className="fixture-league"><strong>{name}</strong><span className="league-country">{role}</span></div><p>{description}</p>{url ? <a className="text-button" href={url} target="_blank" rel="noreferrer">Open source ↗</a> : <span className="feed-note">Connected through the configured server-side feed</span>}</article>)}
+            </div>
+            <div className="analysis-caveat"><strong>How evidence is weighed</strong><p>Independent feeds are cross-checked, duplicate records are not counted twice, and conflicting scores are excluded from the model sample. The analysis reports source counts, corroborated records, conflicts and the date of the latest usable result. Missing information is shown as a gap, not filled with a guess.</p></div>
             <div className="section-heading lower-heading"><div><div className="eyebrow">MARKET GUIDE</div><h2>Common football markets</h2></div></div>
             <div className="fixture-list">
               {[
@@ -274,6 +296,8 @@ export default function Home() {
             </div>
             <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model combines completed results from WorldCup26, OpenFootball and OpenLigaDB where competition coverage overlaps, then removes duplicate match records before modelling. It does not yet include confirmed line-ups, injuries, measured expected-goals data or every bookmaker market. Other sports need their own verified data and sport-specific models before analysis is enabled.</p></div>
           </>}
+
+          {activeNav === "Performance" && <PerformanceHistory />}
 
           {activeNav === "My analysis" && <>
             <div className="section-heading"><div><div className="eyebrow">PERSONAL WORKSPACE</div><h2>Analysis history</h2><p className="betika-subtitle">Saved in this browser only. Up to 30 recent analyses are retained.</p></div></div>
@@ -299,6 +323,9 @@ export default function Home() {
           {analysisLoading ? <div className="analysis-loading"><div className="loader"/><p>Retrieving recent team results and calculating estimates…</p></div> : analysisError ? <p className="analysis-error">{analysisError}</p> : analysis ? <>
             <div className="analysis-meta"><span>Evidence level: <strong>{analysis.confidence}</strong></span><span>Recent matches: <strong>{analysis.sampleSize.home} home-team / {analysis.sampleSize.away} away-team</strong></span><span>Sources: <strong>{analysis.sources?.join(", ") || "Not reported"}</strong></span></div>
             <div className="analysis-xg"><div><small>HOME EXPECTED GOALS</small><strong>{analysis.expectedGoals.home.toFixed(2)}</strong></div><div><small>AWAY EXPECTED GOALS</small><strong>{analysis.expectedGoals.away.toFixed(2)}</strong></div></div>
+            {analysis.sourceEvidence && <div className="analysis-caveat"><strong>Source cross-check report</strong>
+              {[{label:"Home team",evidence:analysis.sourceEvidence.home},{label:"Away team",evidence:analysis.sourceEvidence.away}].map(({label,evidence}) => <div key={label} className="fixture-insight"><div className="insight-icon"><Activity size={16}/></div><div><strong>{label} · {evidence.usableUniqueMatches} unique usable matches</strong><small>{Object.entries(evidence.fetchedRecords).map(([source,count]) => source + ": " + count + " records").join(" · ") || "No source records"} · {evidence.corroboratedRecords} cross-source confirmations · {evidence.conflictingRecords} conflicts excluded</small><small>Latest usable result: {evidence.latestMatchDate ? new Date(evidence.latestMatchDate).toLocaleDateString("en-KE") : "Not available"}</small></div></div>)}
+            </div>}
             <div className="analysis-prob-grid">
               {[[ "Home win", analysis.probabilities.homeWin ], [ "Draw", analysis.probabilities.draw ], [ "Away win", analysis.probabilities.awayWin ], [ "1X · Home or draw", analysis.probabilities.homeOrDraw ], [ "X2 · Away or draw", analysis.probabilities.awayOrDraw ], [ "Over 1.5 goals", analysis.probabilities.over15 ], [ "Over 2.5 goals", analysis.probabilities.over25 ], [ "Both teams score", analysis.probabilities.btts ]].map(([label, value]) => <div className="analysis-prob" key={String(label)}><span>{String(label)}</span><strong>{(Number(value) * 100).toFixed(1)}%</strong><i style={{ width: String(Math.max(0, Math.min(100, Number(value) * 100))) + "%" }}/></div>)}
             </div>
