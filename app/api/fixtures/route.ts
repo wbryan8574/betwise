@@ -48,18 +48,28 @@ export async function GET(request: NextRequest) {
 
   // Source 1: WorldCup26 public football catalogue and fixtures.
   try {
-    const leaguesPayload = await worldCupFetch("/get/soccer/leagues?kind=club&available=true");
+    const leaguesPayload = await worldCupFetch("/get/soccer/leagues?available=true");
     const leagues = leaguesPayload?.leagues ?? leaguesPayload?.data?.leagues ?? leaguesPayload?.items ?? leaguesPayload?.data ?? [];
     if (!Array.isArray(leagues) || !leagues.length) {
       failures.push("WorldCup26 catalogue returned no competitions");
     } else {
+      // Do not request club-only competitions: that excludes national-team
+      // tournaments. Prioritise UEFA and international competitions, then
+      // domestic leagues, while retaining a bounded catalogue for reliability.
+      const competitionPriority = (league: any) => {
+        const identity = String(league.slug || "") + " " + String(league.name || "");
+        if (/uefa|champions league|europa league|conference league/i.test(identity)) return 0;
+        if (/world cup|worldcup|qualif|nations league|euro|africa cup|afcon|copa america|asian cup|gold cup|international|friendly/i.test(identity)) return 1;
+        if (/premier|bundesliga|la liga|serie a|ligue 1|eredivisie|primeira/i.test(identity)) return 2;
+        return 3;
+      };
       const selectedLeagues = leagues
         .filter((league: any) => league?.slug && league?.active !== false && league?.coverage?.hasData !== false)
-        .sort((a: any, b: any) => {
-          const priority = (league: any) => league.country === "England" ? 0 : league.country === "Spain" ? 1 : 2;
-          return priority(a) - priority(b);
-        })
-        .slice(0, 16);
+        .sort((a: any, b: any) =>
+          competitionPriority(a) - competitionPriority(b) ||
+          String(a.name || a.slug).localeCompare(String(b.name || b.slug))
+        )
+        .slice(0, 48);
       competitionCount = selectedLeagues.length;
 
       for (let index = 0; index < selectedLeagues.length; index += 4) {
