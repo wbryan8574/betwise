@@ -1,6 +1,6 @@
-# BetWise AI
+# BetWise AI Football
 
-BetWise AI is a sports intelligence dashboard focused on transparent match analysis, probability estimates, historical context, and responsible decision-making.
+BetWise AI is a football-only intelligence dashboard focused on verified fixtures, match analysis, probability estimates, historical context, selection tracking, and responsible decision-making.
 
 ## Football data sources
 
@@ -12,7 +12,7 @@ BetWise uses independent public sources instead of requiring an API-Sports key f
 | [OpenLigaDB](https://www.openligadb.de/) | Additional Bundesliga fixtures and completed results | German Bundesliga feed; other competitions are not assumed |
 | [OpenFootball](https://github.com/openfootball/football.json) | Secondary completed-result cross-check for selected major European leagues | Volunteer-maintained JSON files; not a guaranteed live-score feed |
 
-The app merges duplicate fixture rows, records source provenance, flags conflicting final scores, and avoids counting the same date-and-score record twice in match-history samples. Match analysis exposes a per-team evidence report with raw records by source, usable unique matches, cross-source confirmations, excluded conflicts, and the latest usable result date. A source being reachable does not mean every league or match is covered.
+Football competition support is being expanded beyond domestic leagues to include UEFA Champions League, Europa League and Conference League, plus international fixtures such as FIFA World Cup and qualifiers, UEFA Nations League and European Championship, international friendlies, Copa América, AFCON, Asian Cup and Gold Cup. Competition adapters are keyed by the provider's competition identifiers; a competition is shown only when the connected fixture source actually returns its events. The app merges duplicate fixture rows, records source provenance, flags conflicting final scores, and avoids counting the same date-and-score record twice in match-history samples. Match analysis exposes a per-team evidence report with raw records by source, usable unique matches, cross-source confirmations, excluded conflicts, and the latest usable result date. A source being reachable does not mean every league or match is covered.
 
 The Football Charts public API is not integrated because its published no-key/free access is limited to trying or personal projects, and its terms state that apps and sites used by others require a commercial plan.
 
@@ -29,7 +29,7 @@ Open http://localhost:3000.
 
 Football fixtures and recent-goals analysis do not require `APISPORTS_KEY`.
 
-The Betika odds board remains a separate integration and may require its own server-side OddsRelay credential. Keep all provider credentials server-only. Never expose secrets with a `NEXT_PUBLIC_` prefix or commit them to Git.
+The Betika odds board is intentionally fail-closed until Betika authorises a direct API or data-feed connection for this application. BetWise does not scrape Betika or call undocumented sportsbook endpoints. Betting slips remain disabled until verified, timestamped Betika prices are available.
 
 ## Data integrity
 
@@ -49,7 +49,7 @@ The Betika odds board remains a separate integration and may require its own ser
 3. Add documented probability and risk models for the requested football markets.
 4. Add historical model-performance tracking and data freshness indicators.
 5. Add contextual evidence adapters for confirmed line-ups, injuries, suspensions, weather and schedule congestion, with source timestamps and explicit coverage gaps.
-6. Extend data adapters sport by sport.
+6. Expand football competition coverage only where source availability and reuse terms are clear.
 7. Package the responsive web app as an installable Android experience (PWA first, then native wrapper if needed).
 
 ## Responsible use

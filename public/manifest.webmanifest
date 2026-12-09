@@ -1,6 +1,6 @@
 {
-  "name": "BetWise AI",
-  "short_name": "BetWise",
+  "name": "BetWise AI Football",
+  "short_name": "BetWise Football",
   "description": "Sports intelligence with transparent probabilities and responsible-use tools.",
   "start_url": "/",
   "display": "standalone",
