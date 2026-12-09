@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CircleDashed, History } from "lucide-react";
+import { Activity, CircleDashed, Gauge, History, Trophy } from "lucide-react";
 
 type PickRecord = {
   id: string;
@@ -51,7 +51,16 @@ export default function PerformanceHistory() {
   const [history, setHistory] = useState<SavedSlip[]>([]);
   const [filter, setFilter] = useState("All");
 
-  useEffect(() => { setHistory(readHistory()); }, []);
+  useEffect(() => {
+    const refresh = () => setHistory(readHistory());
+    refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const allPicks = useMemo(() => history.flatMap(slip => slip.picks), [history]);
   const wins = allPicks.filter(pick => pick.result === "won").length;
@@ -61,6 +70,37 @@ export default function PerformanceHistory() {
   const settled = wins + losses;
   const winRate = settled ? wins / settled * 100 : 0;
   const visibleHistory = history.filter(slip => filter === "All" || slipResult(slip.picks) === filter);
+
+  // Insights are derived automatically from saved, user-verified outcomes.
+  // No pending result is guessed and no ROI is inferred without stake data.
+  const settledPicks = allPicks.filter(pick => pick.result === "won" || pick.result === "lost");
+  const recentSettled = settledPicks.slice(-10).reverse();
+  const recentWins = recentSettled.filter(pick => pick.result === "won").length;
+  const recentRate = recentSettled.length ? recentWins / recentSettled.length * 100 : null;
+  const currentStreak = (() => {
+    if (!recentSettled.length) return "No settled picks";
+    const first = recentSettled[0].result;
+    let count = 0;
+    for (const pick of recentSettled) {
+      if (pick.result !== first) break;
+      count++;
+    }
+    return count + " " + first + (count === 1 ? "" : "s");
+  })();
+  const segmentStats = (() => {
+    const groups = new Map<string, { won: number; lost: number }>();
+    for (const pick of settledPicks) {
+      const key = pick.sport || "Unspecified";
+      const group = groups.get(key) || { won: 0, lost: 0 };
+      group[pick.result as "won" | "lost"]++;
+      groups.set(key, group);
+    }
+    return Array.from(groups.entries())
+      .map(([name, value]) => ({ name, ...value, total: value.won + value.lost, rate: value.won / (value.won + value.lost) * 100 }))
+      .filter(item => item.total >= 3)
+      .sort((a, b) => b.rate - a.rate || b.total - a.total);
+  })();
+  const strongestSport = segmentStats[0] || null;
 
   function updatePick(slipId: string, pickId: string, result: PickRecord["result"]) {
     setHistory(previous => {
@@ -97,6 +137,38 @@ export default function PerformanceHistory() {
     </div>
 
     <div className="performance-note"><strong>How the rate is calculated</strong><p>Win rate = won selections ÷ (won + lost selections). Pending and void selections are excluded. This is selection accuracy, not profit or return on investment. BetWise does not assume a bet was placed or that displayed odds were accepted.</p></div>
+
+    <div className="section-heading" style={{ marginTop: 22 }}>
+      <div>
+        <div className="eyebrow">AUTOMATIC REVIEW</div>
+        <h2>Performance insights</h2>
+        <p className="betika-subtitle">Updated automatically from the results recorded in your saved selections.</p>
+      </div>
+    </div>
+    <div className="insight-grid">
+      <div className="insight-card">
+        <div className="insight-card-top"><div className="insight-card-icon"><Activity size={18}/></div><span>RECENT FORM</span></div>
+        <h3>{recentRate === null ? "Not enough results" : recentRate.toFixed(1) + "% accuracy"}</h3>
+        <p>{recentSettled.length ? recentWins + " wins from the latest " + recentSettled.length + " settled selections." : "Record verified outcomes to start building a performance trend."}</p>
+      </div>
+      <div className="insight-card">
+        <div className="insight-card-top"><div className="insight-card-icon amber"><Gauge size={18}/></div><span>CURRENT RUN</span></div>
+        <h3>{currentStreak}</h3>
+        <p>Consecutive outcomes in the saved selection history. Pending and void picks are excluded.</p>
+      </div>
+      <div className="insight-card">
+        <div className="insight-card-top"><div className="insight-card-icon violet"><Trophy size={18}/></div><span>STRONGEST SPORT</span></div>
+        <h3>{strongestSport ? strongestSport.name + " · " + strongestSport.rate.toFixed(0) + "%" : "Building sample"}</h3>
+        <p>{strongestSport ? strongestSport.won + " wins from " + strongestSport.total + " settled selections. Minimum three outcomes." : "A sport comparison appears after at least three settled selections in one sport."}</p>
+      </div>
+    </div>
+    <div className="performance-note" style={{ marginTop: 12 }}>
+      <strong>Automatic assessment</strong>
+      <p>{settled === 0
+        ? "There are no settled selections to assess yet. As you record verified wins and losses, BetWise will calculate accuracy, recent form and sport-level comparisons here."
+        : "Across " + settled + " settled selections, accuracy is " + winRate.toFixed(1) + "%. " + pending + " selections are still pending and " + voids + " void selections are excluded. " + (recentRate === null ? "" : "Recent accuracy over the latest " + recentSettled.length + " settled picks is " + recentRate.toFixed(1) + "%. ") + "These are historical results, not a prediction of future outcomes."}
+      </p>
+    </div>
 
     <div className="performance-filter" role="group" aria-label="Filter saved slips">
       {["All", "Pending", "Won", "Lost", "Void"].map(item => <button key={item} className={filter === item ? "betika-filter active" : "betika-filter"} onClick={() => setFilter(item)}>{item}</button>)}
