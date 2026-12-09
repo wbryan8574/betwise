@@ -26,6 +26,10 @@ type SavedSlip = {
   picks: PickRecord[];
 };
 const STORAGE_KEY = "betwise-selection-history";
+function isFootballPick(pick: PickRecord) {
+  const sport = (pick.sport || "").toLowerCase();
+  return sport.includes("soccer") || sport.includes("football");
+}
 
 function readHistory(): SavedSlip[] {
   try {
@@ -62,14 +66,18 @@ export default function PerformanceHistory() {
     };
   }, []);
 
-  const allPicks = useMemo(() => history.flatMap(slip => slip.picks), [history]);
+  // Filter legacy mixed-sport snapshots without deleting their other records.
+  const footballHistory = useMemo(() => history
+    .map(slip => ({ ...slip, picks: slip.picks.filter(isFootballPick) }))
+    .filter(slip => slip.picks.length > 0), [history]);
+  const allPicks = useMemo(() => footballHistory.flatMap(slip => slip.picks), [footballHistory]);
   const wins = allPicks.filter(pick => pick.result === "won").length;
   const losses = allPicks.filter(pick => pick.result === "lost").length;
   const pending = allPicks.filter(pick => pick.result === "pending").length;
   const voids = allPicks.filter(pick => pick.result === "void").length;
   const settled = wins + losses;
-  const winRate = settled ? wins / settled * 100 : 0;
-  const visibleHistory = history.filter(slip => filter === "All" || slipResult(slip.picks) === filter);
+  const winRate = settled ? wins / settled * 100 : null;
+  const visibleHistory = footballHistory.filter(slip => filter === "All" || slipResult(slip.picks) === filter);
 
   // Insights are derived automatically from saved, user-verified outcomes.
   // No pending result is guessed and no ROI is inferred without stake data.
@@ -114,9 +122,12 @@ export default function PerformanceHistory() {
   }
 
   function clearHistory() {
-    if (!window.confirm("Delete all saved selection history from this browser? This cannot be undone.")) return;
-    saveHistory([]);
-    setHistory([]);
+    if (!window.confirm("Delete all football selection history from this browser? Other sport records, if any, will be kept.")) return;
+    setHistory(previous => {
+      const next = previous.map(slip => ({ ...slip, picks: slip.picks.filter(pick => !isFootballPick(pick)) })).filter(slip => slip.picks.length > 0);
+      saveHistory(next);
+      return next;
+    });
   }
 
   return <section className="performance-page">
@@ -124,25 +135,25 @@ export default function PerformanceHistory() {
       <div>
         <div className="eyebrow">SELECTION TRACK RECORD</div>
         <h2>Performance history</h2>
-        <p className="betika-subtitle">Review saved slips, record verified results and track your actual win rate. Only selections you save are included.</p>
+        <p className="betika-subtitle">Football selections only. Review saved football slips, record verified match outcomes and track football accuracy.</p>
       </div>
       {history.length > 0 && <button className="text-button" onClick={clearHistory}>Clear history</button>}
     </div>
 
     <div className="performance-stats">
-      <article className="performance-stat"><span>WIN RATE</span><strong>{settled ? winRate.toFixed(1) + "%" : "—"}</strong><small>{wins} wins from {settled} settled picks</small></article>
+      <article className="performance-stat"><span>FOOTBALL WIN RATE</span><strong>{winRate === null ? "N/A" : winRate.toFixed(1) + "%"}</strong><small>{wins} wins from {settled} settled picks</small></article>
       <article className="performance-stat"><span>WON</span><strong className="result-won">{wins}</strong><small>Correct selections</small></article>
       <article className="performance-stat"><span>LOST</span><strong className="result-lost">{losses}</strong><small>Incorrect selections</small></article>
       <article className="performance-stat"><span>PENDING</span><strong>{pending}</strong><small>{voids} void selections excluded</small></article>
     </div>
 
-    <div className="performance-note"><strong>How the rate is calculated</strong><p>Win rate = won selections ÷ (won + lost selections). Pending and void selections are excluded. This is selection accuracy, not profit or return on investment. BetWise does not assume a bet was placed or that displayed odds were accepted.</p></div>
+    <div className="performance-note"><strong>How football accuracy is calculated</strong><p>Football win rate = won football selections ÷ (won + lost football selections). Pending and void selections are excluded. This measures selection accuracy, not profit or return on investment. BetWise does not assume a bet was placed or that displayed odds were accepted.</p></div>
 
     <div className="section-heading" style={{ marginTop: 22 }}>
       <div>
         <div className="eyebrow">AUTOMATIC REVIEW</div>
         <h2>Performance insights</h2>
-        <p className="betika-subtitle">Updated automatically from the results recorded in your saved selections.</p>
+        <p className="betika-subtitle">Football-only insights, updated from the verified outcomes recorded in your saved selections.</p>
       </div>
     </div>
     <div className="insight-grid">
@@ -157,16 +168,16 @@ export default function PerformanceHistory() {
         <p>Consecutive outcomes in the saved selection history. Pending and void picks are excluded.</p>
       </div>
       <div className="insight-card">
-        <div className="insight-card-top"><div className="insight-card-icon violet"><Trophy size={18}/></div><span>STRONGEST SPORT</span></div>
-        <h3>{strongestSport ? strongestSport.name + " · " + strongestSport.rate.toFixed(0) + "%" : "Building sample"}</h3>
-        <p>{strongestSport ? strongestSport.won + " wins from " + strongestSport.total + " settled selections. Minimum three outcomes." : "A sport comparison appears after at least three settled selections in one sport."}</p>
+        <div className="insight-card-top"><div className="insight-card-icon violet"><Trophy size={18}/></div><span>FOOTBALL TRACK RECORD</span></div>
+        <h3>{settled >= 3 ? winRate!.toFixed(0) + "% football accuracy" : "Building sample"}</h3>
+        <p>{settled >= 3 ? wins + " wins from " + settled + " settled football selections." : "Football accuracy becomes more informative after at least three settled football selections."}</p>
       </div>
     </div>
     <div className="performance-note" style={{ marginTop: 12 }}>
-      <strong>Automatic assessment</strong>
+      <strong>Football assessment</strong>
       <p>{settled === 0
-        ? "There are no settled selections to assess yet. As you record verified wins and losses, BetWise will calculate accuracy, recent form and sport-level comparisons here."
-        : "Across " + settled + " settled selections, accuracy is " + winRate.toFixed(1) + "%. " + pending + " selections are still pending and " + voids + " void selections are excluded. " + (recentRate === null ? "" : "Recent accuracy over the latest " + recentSettled.length + " settled picks is " + recentRate.toFixed(1) + "%. ") + "These are historical results, not a prediction of future outcomes."}
+        ? "There are no settled football selections to assess yet. As you record verified football wins and losses, BetWise will calculate football accuracy, recent form and your current run here."
+        : "Across " + settled + " settled football selections, accuracy is " + winRate!.toFixed(1) + "%.  + pending + " selections are still pending and " + voids + " void selections are excluded. " + (recentRate === null ? "" : "Recent accuracy over the latest " + recentSettled.length + " settled picks is " + recentRate.toFixed(1) + "%. ") + "These are historical results, not a prediction of future outcomes."}
       </p>
     </div>
 
@@ -202,8 +213,8 @@ export default function PerformanceHistory() {
     </div> : <div className="betika-empty">
       <History size={24}/>
       <strong>{history.length ? "No slips match this filter" : "No saved selections yet"}</strong>
-      <p>Go to Selection and use “Save slips to history” after reviewing the generated picks. Saved picks will appear here for result tracking.</p>
+      <p>Save football slips from Selection after reviewing the fixtures. Only football selections appear in this performance history.</p>
     </div>}
-    <p className="feed-note"><CircleDashed size={13}/> Results are recorded by you after checking the final score and bookmaker settlement. No results are fabricated or automatically assumed.</p>
+    <p className="feed-note"><CircleDashed size={13}/> Football results are recorded after checking the final score and market settlement. No results are fabricated or automatically assumed.</p>
   </section>;
 }
