@@ -88,7 +88,7 @@ export default function Home() {
   const [fixtureRefresh, setFixtureRefresh] = useState(0);
 
   useEffect(() => {
-    try { const saved = window.localStorage.getItem("betwise-analysis-history"); if (saved) setAnalysisHistory(JSON.parse(saved)); } catch { /* Ignore invalid local history. */ }
+    try { const saved = window.localStorage.getItem("betwise-analysis-history"); if (saved) { const parsed = JSON.parse(saved); setAnalysisHistory(Array.isArray(parsed) ? parsed.filter((item: AnalysisHistoryItem) => !item.fixture.sport || item.fixture.sport.toLowerCase() === "football") : []); } } catch { /* Ignore invalid local history. */ }
   }, []);
 
   async function analyzeFixture(fixture: Fixture) {
