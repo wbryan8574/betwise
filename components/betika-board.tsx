@@ -49,13 +49,6 @@ const LEAGUE_SLUGS: Record<string, string> = {
   soccer_afc_asian_cup: "afc.asian.cup",
   soccer_concacaf_gold_cup: "concacaf.gold"
 };
-const sportFilters = [
-  { label: "All", value: "" }, { label: "Football", value: "soccer" },
-  { label: "Basketball", value: "basketball" }, { label: "Tennis", value: "tennis" },
-  { label: "Cricket", value: "cricket" }, { label: "Rugby", value: "rugby_union" },
-  { label: "Hockey", value: "ice_hockey" }, { label: "American football", value: "american_football" }
-];
-
 function time(value?: string | null) {
   if (!value) return "Time not supplied";
   const date = new Date(value);
@@ -170,7 +163,6 @@ function buildSlips(events: Event[], models: Record<string, any>): Slip[] {
 }
 
 export default function BetikaBoard({ view = "all" }: { view?: "all" | "selections" }) {
-  const [sport, setSport] = useState("");
   const [feed, setFeed] = useState<Feed | null>(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
@@ -180,8 +172,7 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
   useEffect(() => {
     let active = true;
     setLoading(true);
-    const query = sport ? `?sport=${encodeURIComponent(sport)}` : "";
-    fetch("/api/betika" + query, { cache: "no-store" })
+    fetch("/api/betika?sport=soccer", { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok && !data.message) throw new Error("Betika odds feed is unavailable.");
@@ -191,9 +182,11 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       .catch((error) => { if (active) setFeed({ configured: false, message: error instanceof Error ? error.message : "Could not check the direct Betika connection." }); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [sport, refresh]);
+  }, [refresh]);
 
-  const events = useMemo(() => feed?.events || [], [feed]);
+  const events = useMemo(() => (feed?.events || []).filter(event =>
+    event.sportKey.startsWith("soccer_") || event.sport.toLowerCase().includes("soccer") || event.sport.toLowerCase().includes("football")
+  ), [feed]);
   useEffect(() => {
     let active = true;
     const eligible = events.filter(event => event.sportKey.startsWith("soccer_") && LEAGUE_SLUGS[event.sportKey] && event.commenceTime && new Date(event.commenceTime).getTime() > Date.now()).slice(0, 10);
@@ -261,7 +254,8 @@ export default function BetikaBoard({ view = "all" }: { view?: "all" | "selectio
       </button>
     </div>
     <div className="betika-filters">
-      {sportFilters.map(item => <button key={item.value} className={sport === item.value ? "betika-filter active" : "betika-filter"} onClick={() => setSport(item.value)}>{item.label}</button>)}
+      <span className="betika-filter active">Football only</span>
+      <span className="betika-filter">Soccer fixtures and markets</span>
     </div>
     {loading ? <div className="empty-state"><div className="loader"/><p>Checking the authorised Betika connection…</p></div> :
       events.length ? <div className="betika-events">
