@@ -95,20 +95,7 @@ export default function PerformanceHistory() {
     }
     return count + " " + first + (count === 1 ? "" : "s");
   })();
-  const segmentStats = (() => {
-    const groups = new Map<string, { won: number; lost: number }>();
-    for (const pick of settledPicks) {
-      const key = pick.sport || "Unspecified";
-      const group = groups.get(key) || { won: 0, lost: 0 };
-      group[pick.result as "won" | "lost"]++;
-      groups.set(key, group);
-    }
-    return Array.from(groups.entries())
-      .map(([name, value]) => ({ name, ...value, total: value.won + value.lost, rate: value.won / (value.won + value.lost) * 100 }))
-      .filter(item => item.total >= 3)
-      .sort((a, b) => b.rate - a.rate || b.total - a.total);
-  })();
-  const strongestSport = segmentStats[0] || null;
+
 
   function updatePick(slipId: string, pickId: string, result: PickRecord["result"]) {
     setHistory(previous => {
@@ -177,7 +164,7 @@ export default function PerformanceHistory() {
       <strong>Football assessment</strong>
       <p>{settled === 0
         ? "There are no settled football selections to assess yet. As you record verified football wins and losses, BetWise will calculate football accuracy, recent form and your current run here."
-        : "Across " + settled + " settled football selections, accuracy is " + winRate!.toFixed(1) + "%.  + pending + " selections are still pending and " + voids + " void selections are excluded. " + (recentRate === null ? "" : "Recent accuracy over the latest " + recentSettled.length + " settled picks is " + recentRate.toFixed(1) + "%. ") + "These are historical results, not a prediction of future outcomes."}
+        : "Across " + settled + " settled football selections, accuracy is " + winRate!.toFixed(1) + "%. " + pending + " football selections are still pending and " + voids + " void selections are excluded. " + (recentRate === null ? "" : "Recent accuracy over the latest " + recentSettled.length + " settled picks is " + recentRate.toFixed(1) + "%. ") + "These are historical results, not a prediction of future outcomes."}
       </p>
     </div>
 
