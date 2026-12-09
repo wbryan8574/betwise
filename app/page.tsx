@@ -198,7 +198,7 @@ export default function Home() {
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
               <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of upcoming football fixtures and statistical match predictions." : activeNav === "Match centre" ? "Browse upcoming football fixtures and generate statistical match predictions." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of upcoming football fixtures and statistical match predictions." : activeNav === "Match centre" ? "Browse upcoming football fixtures and generate statistical match predictions." : activeNav === "Discover" ? "Learn how BetWise evaluates team form, match evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Football fixtures connected" : "Football data unavailable"}</div>
           </div>
@@ -263,17 +263,7 @@ export default function Home() {
               ].map(([name,description,url,role]) => <article className="fixture-card" key={name}><div className="fixture-league"><strong>{name}</strong><span className="league-country">{role}</span></div><p>{description}</p>{url ? <a className="text-button" href={url} target="_blank" rel="noreferrer">Open source ↗</a> : <span className="feed-note">Connected through the configured server-side feed</span>}</article>)}
             </div>
             <div className="analysis-caveat"><strong>How evidence is weighed</strong><p>Independent feeds are cross-checked, duplicate records are not counted twice, and conflicting scores are excluded from the model sample. The analysis reports source counts, corroborated records, conflicts and the date of the latest usable result. Missing information is shown as a gap, not filled with a guess.</p></div>
-            <div className="section-heading lower-heading"><div><div className="eyebrow">MARKET GUIDE</div><h2>Common football markets</h2></div></div>
-            <div className="fixture-list">
-              {[
-                ["Double chance","Covers two of the three standard match results: home or draw (1X), away or draw (X2), or either team to win (12)."],
-                ["Goals over / under","Predicts whether the total goals in a match will be above or below a stated line, such as 1.5 or 2.5."],
-                ["Both teams to score","A Yes selection requires both teams to score at least one goal. A No selection means at least one team scores zero."],
-                ["Match winner","Selects the home win, draw or away win in regular time, subject to the bookmaker's market rules."],
-                ["Half-time / full-time","Predicts the result at half-time and at the end of regular time. The exact combination must be correct."]
-              ].map(([title, description]) => <article className="fixture-card" key={title}><div className="fixture-league"><strong>{title}</strong></div><p>{description}</p></article>)}
-            </div>
-            <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model combines completed results from WorldCup26, OpenFootball and OpenLigaDB where competition coverage overlaps, then removes duplicate match records before modelling. It does not yet include confirmed line-ups, injuries, measured expected-goals data or every bookmaker market. Other sports need their own verified data and sport-specific models before analysis is enabled.</p></div>
+            <div className="analysis-caveat"><strong>How BetWise currently analyses football</strong><p>The current football model combines completed results from WorldCup26, OpenFootball and OpenLigaDB where competition coverage overlaps, then removes duplicate match records before modelling. It does not yet include confirmed line-ups, injuries or measured expected-goals data. Forecast quality depends on the coverage and freshness of completed match records.</p></div>
           </>}
 
           {activeNav === "My analysis" && <>
@@ -306,7 +296,7 @@ export default function Home() {
             <div className="analysis-prob-grid">
               {[[ "Home win", analysis.probabilities.homeWin ], [ "Draw", analysis.probabilities.draw ], [ "Away win", analysis.probabilities.awayWin ], [ "1X · Home or draw", analysis.probabilities.homeOrDraw ], [ "X2 · Away or draw", analysis.probabilities.awayOrDraw ], [ "Over 1.5 goals", analysis.probabilities.over15 ], [ "Over 2.5 goals", analysis.probabilities.over25 ], [ "Both teams score", analysis.probabilities.btts ]].map(([label, value]) => <div className="analysis-prob" key={String(label)}><span>{String(label)}</span><strong>{(Number(value) * 100).toFixed(1)}%</strong><i style={{ width: String(Math.max(0, Math.min(100, Number(value) * 100))) + "%" }}/></div>)}
             </div>
-            <div className="analysis-caveat"><strong>Important limitations</strong><p>These are model estimates based on recent goals, not measured xG or bookmaker odds. They do not account for confirmed line-ups, injuries, weather or every match-specific factor. No market is labelled safe and no stake is recommended.</p><ul>{analysis.limitations.map(item => <li key={item}>{item}</li>)}</ul></div>
+            <div className="analysis-caveat"><strong>Important limitations</strong><p>These are statistical estimates based on recent goals, not measured expected goals or bookmaker prices. They do not account for confirmed line-ups, injuries, weather or every match-specific factor. No market is labelled safe and no stake is recommended.</p><ul>{analysis.limitations.map(item => <li key={item}>{item}</li>)}</ul></div>
           </> : null}
           <button className="hero-button modal-done" onClick={() => { setAnalysisFixture(null); setAnalysis(null); setAnalysisError(""); }} disabled={analysisLoading}>Close analysis</button>
         </div>
