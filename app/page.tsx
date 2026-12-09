@@ -50,8 +50,8 @@ type MatchAnalysis = {
   sourceEvidence?: { home: SourceEvidence; away: SourceEvidence };
 };
 
-const sports = ["Football", "Basketball", "Tennis", "Cricket", "Rugby", "Hockey"];
-const sportProviderKeys: Record<string, string> = { Football: "soccer", Basketball: "basketball", Tennis: "tennis", Cricket: "cricket", Rugby: "rugby_union", Hockey: "ice_hockey" };
+const sport = "Football";
+const sportProviderKey = "soccer";
 function fixtureKey(home: string, away: string) {
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/(footballclub|soccerclub|club|fc|afc|cf|sc|ac)$/g, "");
   return normalize(home) + "|" + normalize(away);
@@ -72,7 +72,6 @@ function localTime(value: string) {
 }
 
 export default function Home() {
-  const [sport, setSport] = useState("Football");
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -125,8 +124,7 @@ export default function Home() {
     let alive = true;
     setLoading(true);
     setFixtures([]);
-    const providerSport = sportProviderKeys[sport] || "soccer";
-    const oddsRequest = fetch("/api/betika?sport=" + encodeURIComponent(providerSport), { cache: "no-store" })
+    const oddsRequest = fetch("/api/betika?sport=" + sportProviderKey, { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
         if (!response.ok && !data.message) throw new Error(data.message || "The Betika market feed is unavailable.");
@@ -206,10 +204,10 @@ export default function Home() {
       if (!alive) return;
       setConnected(false);
       setFixtures([]);
-      setMessage(error instanceof Error ? error.message : "Unable to load verified sports data.");
+      setMessage(error instanceof Error ? error.message : "Unable to load verified football data.");
     }).finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [sport, fixtureRefresh]);
+  }, [fixtureRefresh]);
 
   const visibleFixtures = useMemo(() => fixtures.filter(f =>
     `${f.home} ${f.away} ${f.league}`.toLowerCase().includes(search.toLowerCase())
@@ -220,7 +218,7 @@ export default function Home() {
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.7} /></div>
-          <div><strong>betwise<span>ai</span></strong><small>SPORTS INTELLIGENCE</small></div>
+          <div><strong>betwise<span>ai</span></strong><small>FOOTBALL INTELLIGENCE</small></div>
           <button className="mobile-close icon-button" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={18}/></button>
         </div>
         <div className="workspace-label">WORKSPACE</div>
@@ -270,15 +268,13 @@ export default function Home() {
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
               <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Selection" ? <>Your <span>selections.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : activeNav === "Performance" ? <>Your <span>track record.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of fixtures, markets and your sports workspace." : activeNav === "Match centre" ? "Browse upcoming fixtures and available markets from connected providers." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : activeNav === "Performance" ? "See how your saved selections have performed over time." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of football fixtures, match analysis and your selections." : activeNav === "Match centre" ? "Browse upcoming football fixtures, competition data and available markets." : activeNav === "Selection" ? "Three separate slips, each built from fresh, verified upcoming markets." : activeNav === "Discover" ? "Learn how BetWise evaluates markets, evidence and uncertainty." : activeNav === "Performance" ? "See how your saved selections have performed over time." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? (sport === "Football" ? "Football data connected" : sport + " markets connected") : sport + " data unavailable"}</div>
           </div>
 
           {activeNav === "Overview" && <>
-            <div className="sport-tabs">
-              {sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}
-            </div>
+            <div className="sport-tabs"><span className="sport-tab selected">Football</span></div>
             <div className="insight-grid">
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon"><Trophy size={19}/></div><span>FIXTURES</span></div><h3>{connected ? visibleFixtures.length : "Unavailable"} available</h3><p>{connected ? "Verified " + sport.toLowerCase() + " fixtures and available markets returned for the next seven days." : "Fixtures and bookmaker markets are shown only when returned by a connected provider with a valid timestamp."}</p></div>
               <div className="insight-card"><div className="insight-card-top"><div className="insight-card-icon amber"><Activity size={19}/></div><span>ANALYSIS</span></div><h3>{analysisHistory.length} saved analyses</h3><p>Analyses you run are kept in this browser so you can review the estimates later.</p></div>
@@ -299,8 +295,8 @@ export default function Home() {
           </>}
 
           {activeNav === "Match centre" && <>
-            <div className="sport-tabs">{sports.map(item => <button key={item} onClick={() => setSport(item)} className={sport === item ? "sport-tab selected" : "sport-tab"}>{item}</button>)}</div>
-            <div className="section-heading"><div><div className="eyebrow">MULTI-SPORT FIXTURE DATA</div><h2>{sport} · upcoming fixtures <span className="live-pill">{connected ? (sport === "Football" ? "VERIFIED + MARKETS" : "BETIKA MARKETS") : "FEED UNAVAILABLE"}</span></h2><p className="betika-subtitle">Next seven days · times shown in East Africa Time (Nairobi)</p></div></div>
+            <div className="sport-tabs"><span className="sport-tab selected">Football</span></div>
+            <div className="section-heading"><div><div className="eyebrow">FOOTBALL FIXTURE DATA</div><h2>{sport} · upcoming fixtures <span className="live-pill">{connected ? (sport === "Football" ? "VERIFIED + MARKETS" : "BETIKA MARKETS") : "FEED UNAVAILABLE"}</span></h2><p className="betika-subtitle">Next seven days · times shown in East Africa Time (Nairobi)</p></div></div>
             <div className="fixture-toolbar">
               <div className="feed-note"><span className="status-dot"/>{connected ? message : sport + " data feed currently unavailable"}</div>
               <div className="fixture-actions">
@@ -377,7 +373,7 @@ export default function Home() {
             {analysisHistory.length > 0 && <button className="text-button" onClick={() => { setAnalysisHistory([]); window.localStorage.removeItem("betwise-analysis-history"); }}>Clear analysis history</button>}
           </>}
 
-          <footer><span>BETWISE AI <b>·</b> BUILT FOR CLARITY</span><span>Probabilities are estimates, not promises. Bet responsibly.</span></footer>
+          <footer><span>BETWISE AI <b>·</b> FOOTBALL INTELLIGENCE</span><span>Probabilities are estimates, not promises. Bet responsibly.</span></footer>
         </div>
       </section>
 
