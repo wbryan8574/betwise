@@ -170,9 +170,9 @@ export default function Home() {
         <div className="sidebar-bottom">
           <div className="responsible-card">
             <div className="responsible-icon"><ShieldCheck size={18}/></div>
-            <strong>Play with perspective</strong>
-            <p>Predictions are estimates, not guarantees.</p>
-            <button onClick={() => setShowResponsible(true)}>Responsible play <span>↗</span></button>
+            <strong>Understand the forecast</strong>
+            <p>Every forecast has uncertainty and model limitations.</p>
+            <button onClick={() => setShowResponsible(true)}>Prediction limitations <span>↗</span></button>
           </div>
           <div className="profile">
             <div className="avatar">BW</div><div className="profile-copy"><strong>My workspace</strong><small>Free plan</small></div><ChevronDown size={16} className="muted"/>
@@ -256,7 +256,7 @@ export default function Home() {
             <div className="fixture-list">
               {[
                 ["WorldCup26 Football API","Primary public fixture and completed-score feed. Coverage depends on its current competition catalogue.","https://worldcup26.ir/football-api","Fixture and results data"],
-                ["OpenFootball","Independent, community-maintained football results used as a historical cross-check. Not a live odds or confirmed lineup feed.","https://github.com/openfootball/football.json","Historical results"],
+                ["OpenFootball","Independent, community-maintained football results used as a historical cross-check. Not a live fixture or confirmed lineup feed.","https://github.com/openfootball/football.json","Historical results"],
                 ["OpenLigaDB","Additional German Bundesliga fixture and result records. Used only for relevant German competition analysis.","https://www.openligadb.de/","Bundesliga results"],
                 ["Soccer Data API","Candidate integration, not connected. Its documented endpoints cover line-ups, injuries, suspensions, xG and match events, but require an API key and league-by-league coverage checks.","https://soccer-data.co/docs/introduction","Candidate · API key required"],
                 ["Open-Meteo","Candidate integration, not connected. Could add venue-weather context after reliable stadium coordinates are available. Free access is for non-commercial use and requires attribution.","https://open-meteo.com/en/docs","Candidate · venue coordinates required"]
@@ -296,7 +296,7 @@ export default function Home() {
             <div className="analysis-prob-grid">
               {[[ "Home win", analysis.probabilities.homeWin ], [ "Draw", analysis.probabilities.draw ], [ "Away win", analysis.probabilities.awayWin ], [ "1X · Home or draw", analysis.probabilities.homeOrDraw ], [ "X2 · Away or draw", analysis.probabilities.awayOrDraw ], [ "Over 1.5 goals", analysis.probabilities.over15 ], [ "Over 2.5 goals", analysis.probabilities.over25 ], [ "Both teams score", analysis.probabilities.btts ]].map(([label, value]) => <div className="analysis-prob" key={String(label)}><span>{String(label)}</span><strong>{(Number(value) * 100).toFixed(1)}%</strong><i style={{ width: String(Math.max(0, Math.min(100, Number(value) * 100))) + "%" }}/></div>)}
             </div>
-            <div className="analysis-caveat"><strong>Important limitations</strong><p>These are statistical estimates based on recent goals, not measured expected goals or betting prices. They do not account for confirmed line-ups, injuries, weather or every match-specific factor. No market is labelled safe and no stake is recommended.</p><ul>{analysis.limitations.map(item => <li key={item}>{item}</li>)}</ul></div>
+            <div className="analysis-caveat"><strong>Important limitations</strong><p>These are statistical estimates based on recent goals, not measured expected goals. They do not account for confirmed line-ups, injuries, weather or every match-specific factor. No outcome is presented as certain or guaranteed.</p><ul>{analysis.limitations.map(item => <li key={item}>{item}</li>)}</ul></div>
           </> : null}
           <button className="hero-button modal-done" onClick={() => { setAnalysisFixture(null); setAnalysis(null); setAnalysisError(""); }} disabled={analysisLoading}>Close analysis</button>
         </div>
@@ -306,9 +306,9 @@ export default function Home() {
         <div className="responsible-modal" role="dialog" aria-modal="true" aria-labelledby="responsible-title" onClick={e => e.stopPropagation()}>
           <button className="modal-close icon-button" onClick={() => setShowResponsible(false)} aria-label="Close"><X size={18}/></button>
           <div className="modal-shield"><ShieldCheck size={25}/></div>
-          <div className="eyebrow">A HEALTHIER APPROACH</div><h2 id="responsible-title">Keep the game in perspective.</h2>
-          <p>BetWise AI provides statistical information, not guaranteed outcomes or instructions to bet. Even high-probability events can fail.</p>
-          <ul><li><Check size={15}/> Set a budget before you start, and never chase losses.</li><li><Check size={15}/> Take breaks and avoid betting when stressed.</li><li><Check size={15}/> Treat every estimate as uncertain, not as a promise.</li><li><Check size={15}/> If gambling stops being enjoyable, step away and seek support.</li></ul>
+          <div className="eyebrow">PREDICTION GUIDANCE</div><h2 id="responsible-title">Understand the uncertainty.</h2>
+          <p>BetWise AI provides statistical football forecasts. Even a high-probability outcome can fail, and the model may lack important match-day information.</p>
+          <ul><li><Check size={15}/> Check the source and date of the underlying match records.</li><li><Check size={15}/> Review injuries, line-ups and other information not yet included in the model.</li><li><Check size={15}/> Treat probabilities as estimates, not promises.</li><li><Check size={15}/> Do not interpret confidence labels as certainty.</li></ul>
           <button className="hero-button modal-done" onClick={() => setShowResponsible(false)}>I understand</button>
         </div>
       </div>}
