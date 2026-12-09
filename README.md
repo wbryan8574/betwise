@@ -1,6 +1,6 @@
-# BetWise AI
+# BetWise AI Football
 
-BetWise AI is a sports intelligence dashboard focused on transparent match analysis, probability estimates, historical context, and responsible decision-making.
+BetWise AI is a football-only intelligence dashboard focused on verified fixtures, match analysis, probability estimates, historical context, selection tracking, and responsible decision-making.
 
 ## Football data sources
 
@@ -49,7 +49,7 @@ The Betika odds board is intentionally fail-closed until Betika authorises a dir
 3. Add documented probability and risk models for the requested football markets.
 4. Add historical model-performance tracking and data freshness indicators.
 5. Add contextual evidence adapters for confirmed line-ups, injuries, suspensions, weather and schedule congestion, with source timestamps and explicit coverage gaps.
-6. Extend data adapters sport by sport.
+6. Expand football competition coverage only where source availability and reuse terms are clear.
 7. Package the responsive web app as an installable Android experience (PWA first, then native wrapper if needed).
 
 ## Responsible use
