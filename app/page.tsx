@@ -84,6 +84,7 @@ export default function Home() {
   const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
   const [performanceResults, setPerformanceResults] = useState<Record<string, PerformanceResult>>({});
   const [performanceRefreshing, setPerformanceRefreshing] = useState(false);
+  const [performanceRefresh, setPerformanceRefresh] = useState(0);
   const [fixtureRefresh, setFixtureRefresh] = useState(0);
 
   useEffect(() => {
@@ -150,7 +151,7 @@ export default function Home() {
     };
     void run();
     return () => { alive = false; };
-  }, [activeNav, analysisHistory]);
+  }, [activeNav, analysisHistory, performanceRefresh]);
 
   async function analyzeFixture(fixture: Fixture) {
     if (!connected || !fixture.leagueSlug) {
@@ -380,7 +381,7 @@ export default function Home() {
               return Math.max(pb.homeWin, pb.draw, pb.awayWin) - Math.max(pa.homeWin, pa.draw, pa.awayWin);
             })[0];
             return <section className="performance-page">
-              <div className="section-heading"><div><div className="eyebrow">AUTOMATIC FORECAST REVIEW</div><h2>How your predictions performed</h2><p className="betika-subtitle">BetWise compares each saved top-probability prediction with the verified final score. Unconfirmed results are never counted as wins or losses.</p></div><button className="analyse-button" onClick={() => { setPerformanceResults({}); try { window.localStorage.removeItem("betwise-performance-results"); } catch {} }}>Refresh results ↻</button></div>
+              <div className="section-heading"><div><div className="eyebrow">AUTOMATIC FORECAST REVIEW</div><h2>How your predictions performed</h2><p className="betika-subtitle">BetWise compares each saved top-probability prediction with the verified final score. Unconfirmed results are never counted as wins or losses.</p></div><button className="analyse-button" onClick={() => { setPerformanceResults({}); try { window.localStorage.removeItem("betwise-performance-results"); } catch {} setPerformanceRefresh(value => value + 1); }}>Refresh results ↻</button></div>
               <div className="performance-stats">
                 <div className="performance-stat"><span>1X2 ACCURACY</span><strong>{accuracy === null ? "N/A" : accuracy.toFixed(1) + "%"}</strong><small>{correct.length} correct of {graded.length} settled</small></div>
                 <div className="performance-stat"><span>SETTLED PREDICTIONS</span><strong>{graded.length}</strong><small>{pending} awaiting a verified result</small></div>
