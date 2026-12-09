@@ -28,6 +28,18 @@ type Fixture = {
 };
 
 type AnalysisHistoryItem = { fixture: Fixture; analysis: MatchAnalysis; generatedAt: string };
+type PerformanceResult = { status: "settled" | "pending" | "unavailable"; homeGoals?: number; awayGoals?: number; result?: "home" | "draw" | "away"; source?: string; verifiedAt?: string; checkedAt?: string; message?: string };
+
+function predictedOutcome(item: AnalysisHistoryItem): "home" | "draw" | "away" {
+  const p = item.analysis.probabilities;
+  if (p.homeWin >= p.draw && p.homeWin >= p.awayWin) return "home";
+  if (p.draw >= p.homeWin && p.draw >= p.awayWin) return "draw";
+  return "away";
+}
+
+function outcomeLabel(value: "home" | "draw" | "away", fixture: Fixture) {
+  return value === "home" ? fixture.home + " win" : value === "away" ? fixture.away + " win" : "Draw";
+}
 
 type SourceEvidence = {
   fetchedRecords: Record<string, number>;
@@ -70,11 +82,75 @@ export default function Home() {
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
   const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
+  const [performanceResults, setPerformanceResults] = useState<Record<string, PerformanceResult>>({});
+  const [performanceRefreshing, setPerformanceRefreshing] = useState(false);
   const [fixtureRefresh, setFixtureRefresh] = useState(0);
 
   useEffect(() => {
     try { const saved = window.localStorage.getItem("betwise-analysis-history"); if (saved) { const parsed = JSON.parse(saved); setAnalysisHistory(Array.isArray(parsed) ? parsed.filter((item: AnalysisHistoryItem) => !item.fixture.sport || item.fixture.sport.toLowerCase() === "football") : []); } } catch { /* Ignore invalid local history. */ }
   }, []);
+
+  useEffect(() => {
+    if (activeNav !== "Performance" || analysisHistory.length === 0) return;
+    let alive = true;
+    const run = async () => {
+      setPerformanceRefreshing(true);
+      let cached: Record<string, PerformanceResult> = {};
+      try {
+        const stored = window.localStorage.getItem("betwise-performance-results");
+        if (stored) cached = JSON.parse(stored);
+      } catch { cached = {}; }
+      if (alive) setPerformanceResults(cached);
+      const today = new Date().toISOString().slice(0, 10);
+      const due = analysisHistory.filter(item => {
+        const date = new Date(item.fixture.date).toISOString().slice(0, 10);
+        if (!item.fixture.leagueSlug || date > today) return false;
+        const existing = cached[item.fixture.id];
+        if (existing?.status === "settled") return false;
+        const checkedAt = existing?.checkedAt ? new Date(existing.checkedAt).getTime() : 0;
+        const refreshAfter = existing?.status === "pending" ? 10 * 60_000 : 30 * 60_000;
+        return !checkedAt || Date.now() - checkedAt > refreshAfter;
+      });
+      const updated = { ...cached };
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < due.length) {
+          const item = due[cursor++];
+          const date = new Date(item.fixture.date).toISOString().slice(0, 10);
+          const params = new URLSearchParams({
+            leagueSlug: item.fixture.leagueSlug || "",
+            date,
+            homeTeam: item.fixture.home,
+            awayTeam: item.fixture.away
+          });
+          try {
+            const response = await fetch("/api/match-result?" + params.toString(), { cache: "no-store" });
+            const data = await response.json();
+            updated[item.fixture.id] = {
+              ...data,
+              status: response.ok ? data.status : "unavailable",
+              checkedAt: new Date().toISOString()
+            };
+          } catch {
+            updated[item.fixture.id] = {
+              status: "unavailable",
+              checkedAt: new Date().toISOString(),
+              message: "Could not retrieve the verified final score."
+            };
+          }
+          if (alive) setPerformanceResults({ ...updated });
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, due.length) }, worker));
+      if (alive) {
+        setPerformanceResults(updated);
+        try { window.localStorage.setItem("betwise-performance-results", JSON.stringify(updated)); } catch { /* Keep results in session. */ }
+        setPerformanceRefreshing(false);
+      }
+    };
+    void run();
+    return () => { alive = false; };
+  }, [activeNav, analysisHistory]);
 
   async function analyzeFixture(fixture: Fixture) {
     if (!connected || !fixture.leagueSlug) {
@@ -160,6 +236,7 @@ export default function Home() {
             { name: "Match centre", icon: Trophy },
             { name: "Discover", icon: Compass },
             { name: "My analysis", icon: Activity },
+            { name: "Performance", icon: Gauge },
           ].map(item => {
             const Icon = item.icon;
             return <button key={item.name} className={activeNav === item.name ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav(item.name); setMobileMenu(false); }}>
@@ -197,8 +274,8 @@ export default function Home() {
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-line"/> {new Intl.DateTimeFormat("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date()).toUpperCase()}</div>
-              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : <>Your <span>analysis.</span></>}</h1>
-              <p className="intro">{activeNav === "Overview" ? "A live snapshot of upcoming football fixtures and statistical match predictions." : activeNav === "Match centre" ? "Browse upcoming football fixtures and generate statistical match predictions." : activeNav === "Discover" ? "Learn how BetWise evaluates team form, match evidence and uncertainty." : "Review the match analyses you have run and their supporting evidence."}</p>
+              <h1>{activeNav === "Overview" ? <>See the game <span>clearly.</span></> : activeNav === "Match centre" ? <>Your <span>match centre.</span></> : activeNav === "Discover" ? <>Understand the <span>game.</span></> : activeNav === "Performance" ? <>Prediction <span>performance.</span></> : <>Your <span>analysis.</span></>}</h1>
+              <p className="intro">{activeNav === "Overview" ? "A live snapshot of upcoming football fixtures and statistical match predictions." : activeNav === "Match centre" ? "Browse upcoming football fixtures and generate statistical match predictions." : activeNav === "Discover" ? "Learn how BetWise evaluates team form, match evidence and uncertainty." : activeNav === "Performance" ? "See which forecasts were correct, which missed and how the model is performing." : "Review the match analyses you have run and their supporting evidence."}</p>
             </div>
             <div className={connected ? "data-status connected" : "data-status"}><span className="status-dot"/>{connected ? "Football fixtures connected" : "Football data unavailable"}</div>
           </div>
@@ -278,6 +355,55 @@ export default function Home() {
             {analysisHistory.length > 0 && <button className="text-button" onClick={() => { setAnalysisHistory([]); window.localStorage.removeItem("betwise-analysis-history"); }}>Clear analysis history</button>}
           </>}
 
+          {activeNav === "Performance" && (() => {
+            const graded = analysisHistory.filter(item => performanceResults[item.fixture.id]?.status === "settled");
+            const correct = graded.filter(item => performanceResults[item.fixture.id]?.result === predictedOutcome(item));
+            const incorrect = graded.filter(item => performanceResults[item.fixture.id]?.result !== predictedOutcome(item));
+            const pending = analysisHistory.length - graded.length;
+            const accuracy = graded.length ? correct.length / graded.length * 100 : null;
+            const recent = [...graded].sort((a, b) => new Date(b.fixture.date).getTime() - new Date(a.fixture.date).getTime()).slice(0, 10);
+            const recentCorrect = recent.filter(item => performanceResults[item.fixture.id]?.result === predictedOutcome(item)).length;
+            const goalErrors = graded.map(item => {
+              const result = performanceResults[item.fixture.id]!;
+              return Math.abs(item.analysis.expectedGoals.home - Number(result.homeGoals)) + Math.abs(item.analysis.expectedGoals.away - Number(result.awayGoals));
+            });
+            const meanGoalError = goalErrors.length ? goalErrors.reduce((sum, value) => sum + value, 0) / goalErrors.length : null;
+            const brier = graded.length ? graded.reduce((sum, item) => {
+              const p = item.analysis.probabilities;
+              const actual = performanceResults[item.fixture.id]!.result;
+              return sum + Math.pow(p.homeWin - (actual === "home" ? 1 : 0), 2) +
+                Math.pow(p.draw - (actual === "draw" ? 1 : 0), 2) +
+                Math.pow(p.awayWin - (actual === "away" ? 1 : 0), 2);
+            }, 0) / graded.length : null;
+            const mostConfidentMiss = incorrect.sort((a, b) => {
+              const pa = a.analysis.probabilities, pb = b.analysis.probabilities;
+              return Math.max(pb.homeWin, pb.draw, pb.awayWin) - Math.max(pa.homeWin, pa.draw, pa.awayWin);
+            })[0];
+            return <section className="performance-page">
+              <div className="section-heading"><div><div className="eyebrow">AUTOMATIC FORECAST REVIEW</div><h2>How your predictions performed</h2><p className="betika-subtitle">BetWise compares each saved top-probability prediction with the verified final score. Unconfirmed results are never counted as wins or losses.</p></div><button className="analyse-button" onClick={() => { setPerformanceResults({}); try { window.localStorage.removeItem("betwise-performance-results"); } catch {} }}>Refresh results ↻</button></div>
+              <div className="performance-stats">
+                <div className="performance-stat"><span>1X2 ACCURACY</span><strong>{accuracy === null ? "N/A" : accuracy.toFixed(1) + "%"}</strong><small>{correct.length} correct of {graded.length} settled</small></div>
+                <div className="performance-stat"><span>SETTLED PREDICTIONS</span><strong>{graded.length}</strong><small>{pending} awaiting a verified result</small></div>
+                <div className="performance-stat"><span>RECENT FORM</span><strong>{recent.length ? recentCorrect + "/" + recent.length : "N/A"}</strong><small>Correct calls in latest 10 settled matches</small></div>
+                <div className="performance-stat"><span>GOAL FORECAST ERROR</span><strong>{meanGoalError === null ? "N/A" : meanGoalError.toFixed(2)}</strong><small>Average combined absolute goals error</small></div>
+              </div>
+              <div className="performance-note"><strong>Performance analysis</strong><p>{graded.length === 0 ? "There are no verified completed results to grade yet. Your predictions will be assessed automatically when the source confirms each match's final score." : "Your 1X2 forecast accuracy is " + accuracy!.toFixed(1) + "% across " + graded.length + " verified matches. " + (accuracy! >= 60 ? "The model is currently performing well on this sample, but keep monitoring a larger set." : accuracy! >= 45 ? "Results are mixed. Review the missed forecasts and avoid over-reading a small sample." : "The current sample shows weak outcome accuracy. Treat the model cautiously while its evidence and assumptions are reviewed.") + (meanGoalError !== null ? " The average combined expected-goals error is " + meanGoalError.toFixed(2) + " goals." : "")}</p>{mostConfidentMiss && <p><strong>Largest warning:</strong> the most confident incorrect call was {mostConfidentMiss.fixture.home} vs {mostConfidentMiss.fixture.away}, where BetWise predicted {outcomeLabel(predictedOutcome(mostConfidentMiss), mostConfidentMiss.fixture)} at {(Math.max(mostConfidentMiss.analysis.probabilities.homeWin, mostConfidentMiss.analysis.probabilities.draw, mostConfidentMiss.analysis.probabilities.awayWin) * 100).toFixed(1)}%.</p>}</div>
+              {brier !== null && <div className="performance-note"><strong>Probability quality · Brier score {brier.toFixed(3)}</strong><p>Lower is better. This score evaluates all three 1X2 probabilities against the actual result, rather than checking only whether the most likely outcome was correct.</p></div>}
+              <div className="section-heading lower-heading"><div><div className="eyebrow">MATCH-BY-MATCH REVIEW</div><h2>Every saved prediction</h2></div><span className="league-country">{performanceRefreshing ? "Checking results…" : "Results checked automatically"}</span></div>
+              {analysisHistory.length ? <div className="performance-slips">{[...analysisHistory].sort((a,b)=>new Date(b.fixture.date).getTime()-new Date(a.fixture.date).getTime()).map(item => {
+                const result = performanceResults[item.fixture.id];
+                const prediction = predictedOutcome(item);
+                const settled = result?.status === "settled";
+                const isCorrect = settled && result.result === prediction;
+                const probability = item.analysis.probabilities[prediction === "home" ? "homeWin" : prediction === "away" ? "awayWin" : "draw"];
+                return <article className="performance-slip" key={item.fixture.id}>
+                  <div className="performance-slip-head"><div><span className="eyebrow">{item.fixture.league} · {new Date(item.fixture.date).toLocaleDateString("en-KE")}</span><h3>{item.fixture.home} vs {item.fixture.away}</h3><small>Top prediction: {outcomeLabel(prediction, item.fixture)} · {(probability * 100).toFixed(1)}% probability</small></div><span className={"performance-badge " + (settled ? (isCorrect ? "won" : "lost") : "pending")}>{settled ? (isCorrect ? "Correct" : "Incorrect") : result?.status === "unavailable" ? "Unverified" : "Pending"}</span></div>
+                  {settled ? <div className="fixture-insight"><div className="insight-icon"><Trophy size={16}/></div><div><strong>Final score: {result.homeGoals} - {result.awayGoals} · {result.source || "Verified results feed"}</strong><small>{isCorrect ? "The most likely 1X2 outcome matched the final result." : "The predicted outcome did not match the final result."} · Checked {result.verifiedAt ? new Date(result.verifiedAt).toLocaleString("en-KE") : "recently"}</small></div></div> : <div className="fixture-insight"><div className="insight-icon"><Clock3 size={16}/></div><div><strong>{result?.status === "unavailable" ? "Final score not verified" : "Awaiting confirmed full-time result"}</strong><small>{result?.message || "This match is not yet graded. It will not affect accuracy until a verified final score is found."}</small></div></div>}
+                  <div className="analysis-prob-grid">{[["Home",item.analysis.probabilities.homeWin],["Draw",item.analysis.probabilities.draw],["Away",item.analysis.probabilities.awayWin]].map(([label,value])=><div className="analysis-prob" key={String(label)}><span>{String(label)} probability</span><strong>{(Number(value)*100).toFixed(1)}%</strong><i style={{width:Math.max(0,Math.min(100,Number(value)*100))+"%"}}/></div>)}</div>
+                </article>;
+              })}</div> : <div className="betika-empty"><strong>No saved predictions to review</strong><p>Analyse football matches in Match centre first. Each saved forecast will appear here and be graded when a verified result is available.</p><button className="hero-button" onClick={() => setActiveNav("Match centre")}>Open match centre</button></div>}
+            </section>;
+          })()}
           <footer><span>BETWISE AI <b>·</b> FOOTBALL INTELLIGENCE</span><span>Predictions are estimates, not guarantees. Review the evidence and limitations.</span></footer>
         </div>
       </section>
